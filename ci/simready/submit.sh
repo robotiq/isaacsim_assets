@@ -8,7 +8,8 @@
 #   1. the grippers exist and are committed (submissions come from a commit)
 #   2. no Kit/system MDL reference (`@OmniPBR.mdl@`): NVIDIA's content audit
 #      rejects a referenced file that is not in the package
-#   3. the standard thumbnail exists, is 256x256 and sits on a black background
+#   3. the standard thumbnail is 256x256 RGB on a black background and matches its
+#      transparent render (ci/simready/thumbnail_black_bg.py --check)
 #      (REVIEW.004)
 #   4. `simready-validate --profile Robot-Gripper` reports 0 blocking failures
 #   5. no submission pull request is already open for the dataset (only one may
@@ -110,25 +111,11 @@ for g in "${GRIPPERS[@]}"; do
   if [ -n "$hits" ]; then err "$g references an MDL from Kit's search path (e.g. @OmniPBR.mdl@): $hits"; else echo "  $g: ok"; fi
 done
 
-step "3. thumbnail (256x256, black background)"
+step "3. thumbnail (256x256, black background, built from its transparent render)"
 for g in "${GRIPPERS[@]}"; do
-  t="grippers/$g/.thumbs/256x256/$g.usda.png"
-  if [ ! -f "$t" ]; then err "$g: $t missing"; continue; fi
-  res=$("$PY" - "$t" <<'PY'
-import sys
-from collections import Counter
-from PIL import Image
-im = Image.open(sys.argv[1]).convert("RGB")
-px = im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()
-bg, _ = Counter(px).most_common(1)[0]
-print(f"{im.size[0]}x{im.size[1]} {bg[0]},{bg[1]},{bg[2]}")
-PY
-) || { err "$g: $t is not a readable image (Git LFS not pulled?)"; continue; }
-  size=${res% *}; bg=${res#* }
-  [ "$size" = "256x256" ] || err "$g: thumbnail is $size, expected 256x256"
-  if [ "$bg" = "0,0,0" ]; then echo "  $g: ok"
-  elif [ "$ALLOW_THUMB" = 1 ]; then warn "$g: thumbnail background is rgb($bg), not black (allowed by flag)"
-  else err "$g: thumbnail background is rgb($bg), NVIDIA requires black (REVIEW.004)"; fi
+  if out=$("$PY" ci/simready/thumbnail_black_bg.py --check "grippers/$g" 2>&1); then echo "  $g: ok"
+  elif [ "$ALLOW_THUMB" = 1 ]; then warn "$g: $out (allowed by flag)"
+  else err "$g: $out (REVIEW.004)"; fi
 done
 
 step "4. simready-validate --profile $PROFILE (0 blocking)"
