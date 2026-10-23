@@ -16,7 +16,7 @@ working here needs on top.
   - `ci/simready`: SimReady submission. The project skill `.claude/skills/submit-simready` runs it.
 - **Unit tests:** `python -m pytest tests/unit`, with the packages from `.github/workflows/tactile-unit.yml`. With
   uv, for example:
-  `uv run --no-project --with numpy --with 'scipy>=1.14' --with trimesh --with rtree --with networkx --with pytest --with usd-core --with torch python -m pytest tests/unit`
+  `uv run --no-project --with numpy --with 'scipy>=1.14' --with trimesh --with rtree --with networkx --with pytest --with usd-core --with pillow --with torch python -m pytest tests/unit`
   (keep that list in step with the workflow). The workflow's
   `pip install -e grippers/tactile_sensors` isn't needed locally: `tests/unit/conftest.py` puts the package on
   `sys.path`.
