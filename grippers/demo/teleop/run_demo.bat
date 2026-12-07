@@ -1,5 +1,5 @@
 @echo off
-rem One command to run the UR5e teleop demo on Windows. No ROS.
+rem One command to run the UR5e teleop demo on Windows.
 rem
 rem Starts Isaac Sim with the scene open and playing, and physx_tick_teleop.py
 rem driving the arm from inside Isaac with the keyboard and the mouse. The
