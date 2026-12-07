@@ -18,24 +18,25 @@ TELEOP_GRIPPER=2F140 TELEOP_PHYSICS=Newton_compliant ./run_demo.sh
 
 `run_demo.sh` picks the right Isaac Sim launcher for the physics, and with a
 DualSense also starts the haptics (see [Haptics](#haptics-dualsense)).
-`./run_demo.sh --help` lists its options.
+`./run_demo.sh --help` lists its options. On Windows, use `run_demo.bat`
+(below).
 
 <details>
 <summary>Windows</summary>
 
-`run_demo.sh` is Linux only. On Windows, set the variables and start Isaac Sim
-with `open_scene.py` yourself, from PowerShell:
+Use `run_demo.bat` instead of `run_demo.sh`, from `cmd`:
 
-```powershell
-$env:TELEOP_GRIPPER = "2F85"              # 2F85, 2F140, HandE or HandE_C10
-$env:TELEOP_PHYSICS = "Physx_compliant"   # see Gripper and Physics variants
-C:\isaacsim\isaac-sim.bat --exec "C:\path\to\grippers\demo\teleop\open_scene.py"
+```bat
+run_demo.bat
+set "TELEOP_GRIPPER=2F140" & set "TELEOP_PHYSICS=Newton_compliant" & run_demo.bat
 ```
 
-For a `Newton_*` physics, use `isaac-sim.newton.bat` instead of
-`isaac-sim.bat`. The other [settings](#settings) are set the same way, with
-`$env:NAME = "value"`, except `TELEOP_HAPTICS`, `ISAACSIM_ROOT` and
-`ISAACSIM_LAUNCHER`, which only `run_demo.sh` reads.
+It looks for Isaac Sim in `C:\isaacsim`, then `%USERPROFILE%\isaacsim-6.2.0`, then
+`%USERPROFILE%\isaacsim` (set `ISAACSIM_ROOT` for another place), picks
+`isaac-sim.newton.bat` for a `Newton_*` physics, and loads the MCP extension
+when it is found. `run_demo.bat --help` lists its options. The other
+[settings](#settings) are set the same way, with `set "NAME=value"`; from
+PowerShell use `$env:NAME = "value"` then `.\run_demo.bat`.
 
 On Windows the teleop uses the keyboard and the mouse: the DualSense is read
 from Linux's `/dev/input/js0`, so the gamepad and the haptics aren't available.
@@ -64,7 +65,7 @@ viewport and drive (see [Controls](#controls)).
 | `TELEOP_FULL_FORCE_N` | `200` | Average pad force (N) at which R2 reaches full stiffness. |
 | `READY_TIMEOUT` | `240` | Seconds `run_demo.sh` waits for the scene, counted from the launch. |
 | `MCP_EXT_ROOT` | `../mcp_bridge/isaacsim-mcp-server` | Where the Isaac Sim MCP extension is (needed for the haptics). |
-| `ISAACSIM_ROOT` / `ISAACSIM_LAUNCHER` | `~/isaacsim-6.2.0` (else `~/isaacsim`) / derived from physics | Isaac Sim install and launcher override. |
+| `ISAACSIM_ROOT` / `ISAACSIM_LAUNCHER` | `~/isaacsim-6.2.0` (else `~/isaacsim`); on Windows `C:\isaacsim` first / derived from physics | Isaac Sim install and launcher override. |
 
 ## Controls
 
@@ -226,7 +227,8 @@ Without them the teleop still runs; only the plot and the rumble are missing.
 | `ur5robot_with_2F-85.usda` | The scene: UR5e, gripper and physics variants, props. Shipped as USD ASCII so tuning changes diff in reviews. |
 | `open_scene.py` | Run by Isaac Sim at start (`--exec`): opens the scene, selects variants, presses Play, starts the teleop. |
 | `physx_tick_teleop.py` | The teleop: input (DualSense, keyboard, mouse), inverse kinematics, joint targets. |
-| `run_demo.sh` | Launcher: Isaac Sim plus the haptics. |
+| `run_demo.sh` | Linux launcher: Isaac Sim plus the haptics. |
+| `run_demo.bat` | Windows launcher: Isaac Sim, keyboard and mouse. |
 | `trigger_force_feedback.py` | DualSense `R2` resistance from the pad forces. |
 | `add_props.py` | Adds the graspable props to the scene. |
 | `make_controls_diagram.py` | Regenerates `controls.png`. |
