@@ -5,20 +5,28 @@ rem Starts Isaac Sim with the scene open and playing, and physx_tick_teleop.py
 rem driving the arm from inside Isaac with the keyboard and the mouse. The
 rem DualSense and the haptics (contact-force plot, R2 rumble) are Linux only.
 rem
-rem   run_demo.bat                                 start the demo (2F-85, PhysX)
-rem   run_demo.bat --help                          show this help
+rem   run_demo.bat [--gripper GRIPPER] [--physics PHYSICS] [Kit settings]
 rem
-rem   set "TELEOP_GRIPPER=2F140" & run_demo.bat      the 2F-140 (default 2F85)
-rem   set "TELEOP_GRIPPER=HandE" & run_demo.bat      the Hand-E
-rem   set "TELEOP_GRIPPER=HandE_C10" & run_demo.bat  the Hand-E C10
-rem   set "TELEOP_PHYSICS=Newton_compliant" & run_demo.bat
-rem   set "TELEOP_SENSORSIM=EffectiveResponse" & run_demo.bat
-rem   set "ISAACSIM_ROOT=D:\isaacsim" & run_demo.bat
+rem   --gripper, -g   2F85 (default) | 2F140 | HandE | HandE_C10
+rem   --physics, -p   Physx_compliant (default) | Physx_parallel_grip |
+rem                   Newton_compliant | Newton_parallel_grip
+rem   --help, -h      show this help
+rem
+rem Examples:
+rem   run_demo.bat                                          the 2F-85 on PhysX
+rem   run_demo.bat --gripper 2F140 --physics Newton_parallel_grip
+rem   run_demo.bat -g HandE -p Newton_compliant
+rem   run_demo.bat --gripper 2F85 --/app/profilerBackend=cpu
+rem
+rem The options win over the TELEOP_GRIPPER / TELEOP_PHYSICS environment
+rem variables. The Hand-E has one PhysX and one Newton variant, so any Physx_* /
+rem Newton_* maps onto those.
 rem
 rem The other settings in README.md (TELEOP_STROKE, TELEOP_RENDER, ...) are
-rem set the same way; open_scene.py reads them inside Isaac.
+rem environment variables, read by open_scene.py inside Isaac:
+rem   set "TELEOP_STROKE=100" & run_demo.bat -g HandE
 rem
-rem TELEOP_PHYSICS picks the launcher: Newton_* needs isaac-sim.newton.bat,
+rem The physics picks the launcher: Newton_* needs isaac-sim.newton.bat,
 rem anything else isaac-sim.bat. Set ISAACSIM_LAUNCHER to override it.
 rem
 rem ISAACSIM_ROOT defaults to C:\isaacsim, else %USERPROFILE%\isaacsim-6.2.0,
@@ -28,16 +36,57 @@ rem The MCP extension is loaded when it is found (MCP_EXT_ROOT, default
 rem ..\mcp_bridge\isaacsim-mcp-server), so AI agents and scripts can drive the
 rem running Isaac.
 rem
-rem Extra arguments are forwarded to Isaac (e.g. Kit settings like
-rem --/app/profilerBackend=cpu). They land ahead of --exec, which must stay last.
+rem Kit settings (--/a/b=c) are forwarded to Isaac, ahead of --exec, which must
+rem stay last.
 setlocal EnableExtensions
 
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 
-if /i "%~1"=="-h" goto :help
-if /i "%~1"=="--help" goto :help
-if /i "%~1"=="/?" goto :help
+set "KIT_ARGS="
+:parse
+if "%~1"=="" goto :parsed
+set "ARG=%~1"
+if /i "%ARG%"=="-h" goto :help
+if /i "%ARG%"=="--help" goto :help
+if /i "%ARG%"=="/?" goto :help
+if /i "%ARG%"=="--gripper" goto :opt_gripper
+if /i "%ARG%"=="-g" goto :opt_gripper
+if /i "%ARG%"=="--physics" goto :opt_physics
+if /i "%ARG%"=="-p" goto :opt_physics
+if "%ARG:~0,3%"=="--/" goto :opt_kit
+echo Error: unknown argument: %ARG% 1>&2
+echo Run run_demo.bat --help for the options. 1>&2
+exit /b 2
+
+:opt_gripper
+if "%~2"=="" goto :missing_value
+set "TELEOP_GRIPPER=%~2"
+shift & shift & goto :parse
+
+:opt_physics
+if "%~2"=="" goto :missing_value
+set "TELEOP_PHYSICS=%~2"
+shift & shift & goto :parse
+
+:opt_kit
+rem cmd splits an unquoted --/a/b=c at the "=", so the value arrives as the
+rem next argument: join them back. A quoted "--/a/b=c" arrives whole, and the
+rem argument after it, if any, is an option starting with "-".
+set "NEXT=%~2"
+if not defined NEXT goto :kit_whole
+if "%NEXT:~0,1%"=="-" goto :kit_whole
+set KIT_ARGS=%KIT_ARGS% "%ARG%=%NEXT%"
+shift & shift & goto :parse
+:kit_whole
+set KIT_ARGS=%KIT_ARGS% "%ARG%"
+shift & goto :parse
+
+:missing_value
+echo Error: %ARG% needs a value. Run run_demo.bat --help for the options. 1>&2
+exit /b 2
+
+:parsed
 
 rem Isaac Sim install: the first candidate that holds isaac-sim.bat.
 if not defined ISAACSIM_ROOT (
@@ -49,6 +98,24 @@ if not defined ISAACSIM_ROOT set "ISAACSIM_ROOT=C:\isaacsim"
 
 if not defined TELEOP_GRIPPER set "TELEOP_GRIPPER=2F85"
 if not defined TELEOP_PHYSICS set "TELEOP_PHYSICS=Physx_compliant"
+
+rem Check the variant names (a typo would otherwise silently pick nothing) and
+rem fix their case, which USD variant names are sensitive to.
+set "FOUND="
+for %%G in (2F85 2F140 HandE HandE_C10) do if /i "%TELEOP_GRIPPER%"=="%%G" set "FOUND=%%G"
+if not defined FOUND (
+  echo Error: unknown gripper '%TELEOP_GRIPPER%'. Use 2F85, 2F140, HandE or HandE_C10. 1>&2
+  exit /b 2
+)
+set "TELEOP_GRIPPER=%FOUND%"
+set "FOUND="
+for %%P in (Physx_compliant Physx_parallel_grip Newton_compliant Newton_parallel_grip) do if /i "%TELEOP_PHYSICS%"=="%%P" set "FOUND=%%P"
+if not defined FOUND (
+  echo Error: unknown physics '%TELEOP_PHYSICS%'. Use Physx_compliant, Physx_parallel_grip, 1>&2
+  echo        Newton_compliant or Newton_parallel_grip. 1>&2
+  exit /b 2
+)
+set "TELEOP_PHYSICS=%FOUND%"
 
 rem The Physics variant and the physics engine are two halves of one choice:
 rem Newton_* only simulates under the Newton experience.
@@ -103,7 +170,7 @@ echo Close Isaac Sim to stop the demo.
 echo.
 
 rem --exec is greedy, so it goes last.
-call "%LAUNCHER%" %MCP_ARGS% %* --exec "%SCRIPT_DIR%\open_scene.py"
+call "%LAUNCHER%" %MCP_ARGS% %KIT_ARGS% --exec "%SCRIPT_DIR%\open_scene.py"
 exit /b %ERRORLEVEL%
 
 :help

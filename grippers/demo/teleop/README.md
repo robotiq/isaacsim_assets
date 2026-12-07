@@ -24,9 +24,15 @@ DualSense also starts the haptics (see [Haptics](#haptics-dualsense)).
 <details>
 <summary>Windows</summary>
 
-Use `run_demo.bat` instead of `run_demo.sh`. It takes the same
-[settings](#settings), set with `set "NAME=value"` (or `$env:NAME = "value"`
-in PowerShell).
+Use `run_demo.bat` instead of `run_demo.sh`. The gripper and the physics are
+options:
+
+```bat
+run_demo.bat --gripper 2F140 --physics Newton_parallel_grip
+```
+
+The other [settings](#settings) are set with `set "NAME=value"` (or
+`$env:NAME = "value"` in PowerShell). `run_demo.bat --help` lists the options.
 
 On Windows the teleop uses the keyboard and the mouse: the DualSense is read
 from Linux's `/dev/input/js0`, so the gamepad and the haptics aren't available.
