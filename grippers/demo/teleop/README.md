@@ -24,19 +24,9 @@ DualSense also starts the haptics (see [Haptics](#haptics-dualsense)).
 <details>
 <summary>Windows</summary>
 
-Use `run_demo.bat` instead of `run_demo.sh`, from `cmd`:
-
-```bat
-run_demo.bat
-set "TELEOP_GRIPPER=2F140" & set "TELEOP_PHYSICS=Newton_compliant" & run_demo.bat
-```
-
-It looks for Isaac Sim in `C:\isaacsim`, then `%USERPROFILE%\isaacsim-6.2.0`, then
-`%USERPROFILE%\isaacsim` (set `ISAACSIM_ROOT` for another place), picks
-`isaac-sim.newton.bat` for a `Newton_*` physics, and loads the MCP extension
-when it is found. `run_demo.bat --help` lists its options. The other
-[settings](#settings) are set the same way, with `set "NAME=value"`; from
-PowerShell use `$env:NAME = "value"` then `.\run_demo.bat`.
+Use `run_demo.bat` instead of `run_demo.sh`. It takes the same
+[settings](#settings), set with `set "NAME=value"` (or `$env:NAME = "value"`
+in PowerShell).
 
 On Windows the teleop uses the keyboard and the mouse: the DualSense is read
 from Linux's `/dev/input/js0`, so the gamepad and the haptics aren't available.
