@@ -37,6 +37,11 @@ The other [settings](#settings) are set with `set "NAME=value"` (or
 On Windows the teleop uses the keyboard and the mouse: the DualSense is read
 from Linux's `/dev/input/js0`, so the gamepad and the haptics aren't available.
 
+`--sensor EffectiveResponse` (or `Raycast`) selects the TSF tactile sensor of
+the 2F-85 / 2F-140, like `TELEOP_SENSORSIM`, and opens its live heatmap once
+the teleop runs. `open_scene.py` opens it inside Isaac, so it needs neither the
+MCP extension nor a Python on the host.
+
 </details>
 
 ### What happens
