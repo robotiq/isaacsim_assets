@@ -5,21 +5,27 @@ rem Starts Isaac Sim with the scene open and playing, and physx_tick_teleop.py
 rem driving the arm from inside Isaac with the keyboard and the mouse. The
 rem DualSense and the haptics (contact-force plot, R2 rumble) are Linux only.
 rem
-rem   run_demo.bat [--gripper GRIPPER] [--physics PHYSICS] [Kit settings]
+rem   run_demo.bat [--gripper GRIPPER] [--physics PHYSICS] [--sensor SENSOR]
+rem                [Kit settings]
 rem
 rem   --gripper, -g   2F85 (default) | 2F140 | HandE | HandE_C10
 rem   --physics, -p   Physx_compliant (default) | Physx_parallel_grip |
 rem                   Newton_compliant | Newton_parallel_grip
+rem   --sensor, -s    None (default) | EffectiveResponse | Raycast: the TSF
+rem                   tactile sensor of the 2F85 / 2F140, with its live 7x4
+rem                   heatmap (force per taxel, N). EffectiveResponse is
+rem                   recommended; Raycast needs PhysX at 240 Hz or more.
 rem   --help, -h      show this help
 rem
 rem Examples:
 rem   run_demo.bat                                          the 2F-85 on PhysX
 rem   run_demo.bat --gripper 2F140 --physics Newton_parallel_grip
 rem   run_demo.bat -g HandE -p Newton_compliant
+rem   run_demo.bat --sensor EffectiveResponse                the 2F-85 with its TSF
 rem   run_demo.bat --gripper 2F85 --/app/profilerBackend=cpu
 rem
-rem The options win over the TELEOP_GRIPPER / TELEOP_PHYSICS environment
-rem variables. The Hand-E has one PhysX and one Newton variant, so any Physx_* /
+rem The options win over the TELEOP_GRIPPER / TELEOP_PHYSICS / TELEOP_SENSORSIM
+rem environment variables. The Hand-E has one PhysX and one Newton variant, so any Physx_* /
 rem Newton_* maps onto those.
 rem
 rem The other settings in README.md (TELEOP_STROKE, TELEOP_RENDER, ...) are
@@ -34,7 +40,8 @@ rem else %USERPROFILE%\isaacsim (the first one holding isaac-sim.bat).
 rem
 rem The MCP extension is loaded when it is found (MCP_EXT_ROOT, default
 rem ..\mcp_bridge\isaacsim-mcp-server), so AI agents and scripts can drive the
-rem running Isaac.
+rem running Isaac. The tactile heatmap doesn't need it: open_scene.py opens it
+rem inside Isaac (TELEOP_HAPTICS=0 leaves it out).
 rem
 rem Kit settings (--/a/b=c) are forwarded to Isaac, ahead of --exec, which must
 rem stay last.
@@ -54,6 +61,8 @@ if /i "%ARG%"=="--gripper" goto :opt_gripper
 if /i "%ARG%"=="-g" goto :opt_gripper
 if /i "%ARG%"=="--physics" goto :opt_physics
 if /i "%ARG%"=="-p" goto :opt_physics
+if /i "%ARG%"=="--sensor" goto :opt_sensor
+if /i "%ARG%"=="-s" goto :opt_sensor
 if "%ARG:~0,3%"=="--/" goto :opt_kit
 echo Error: unknown argument: %ARG% 1>&2
 echo Run run_demo.bat --help for the options. 1>&2
@@ -67,6 +76,11 @@ shift & shift & goto :parse
 :opt_physics
 if "%~2"=="" goto :missing_value
 set "TELEOP_PHYSICS=%~2"
+shift & shift & goto :parse
+
+:opt_sensor
+if "%~2"=="" goto :missing_value
+set "TELEOP_SENSORSIM=%~2"
 shift & shift & goto :parse
 
 :opt_kit
@@ -116,6 +130,17 @@ if not defined FOUND (
   exit /b 2
 )
 set "TELEOP_PHYSICS=%FOUND%"
+rem None is the same as no sensor: open_scene.py then leaves the fingertip alone.
+if /i "%TELEOP_SENSORSIM%"=="None" set "TELEOP_SENSORSIM="
+if defined TELEOP_SENSORSIM (
+  set "FOUND="
+  for %%S in (EffectiveResponse Raycast) do if /i "%TELEOP_SENSORSIM%"=="%%S" set "FOUND=%%S"
+  if not defined FOUND (
+    echo Error: unknown sensor '%TELEOP_SENSORSIM%'. Use None, EffectiveResponse or Raycast. 1>&2
+    exit /b 2
+  )
+)
+if defined TELEOP_SENSORSIM set "TELEOP_SENSORSIM=%FOUND%"
 
 rem The Physics variant and the physics engine are two halves of one choice:
 rem Newton_* only simulates under the Newton experience.
@@ -147,10 +172,32 @@ if exist "%MCP_EXT_ROOT%\isaac.sim.mcp_extension\" (
   set MCP_ARGS=--ext-folder "%MCP_EXT_ROOT%" --enable isaac.sim.mcp_extension
 )
 
+rem The tactile heatmap: open_scene.py opens it inside Isaac once the teleop
+rem runs (TELEOP_TACTILE_PLOT=1), so it needs neither the MCP extension nor a
+rem host python.
+set "SENSOR_GRIPPER="
+if /i "%TELEOP_GRIPPER%"=="2F85" set "SENSOR_GRIPPER=1"
+if /i "%TELEOP_GRIPPER%"=="2F140" set "SENSOR_GRIPPER=1"
+set "TELEOP_TACTILE_PLOT=0"
+set "HEATMAP_NOTE="
+if defined TELEOP_SENSORSIM (
+  if not defined SENSOR_GRIPPER (
+    set "HEATMAP_NOTE=none -- the TSF sensor is on the 2F85 and the 2F140 only"
+  ) else if "%TELEOP_HAPTICS%"=="0" (
+    set "HEATMAP_NOTE=off (TELEOP_HAPTICS=0)"
+  ) else (
+    set "TELEOP_TACTILE_PLOT=1"
+    set "HEATMAP_NOTE=opens once the teleop runs"
+  )
+)
+
 echo Isaac Sim:  %LAUNCHER%  (%LAUNCHER_SRC%)
 echo Gripper:    %TELEOP_GRIPPER%
 echo Physics:    %TELEOP_PHYSICS%
 echo Input:      keyboard + mouse
+rem One-line ifs: the note's ")" would close a ( ... ) block.
+if defined TELEOP_SENSORSIM echo Sensor:     %TELEOP_SENSORSIM%
+if defined TELEOP_SENSORSIM echo Heatmap:    %HEATMAP_NOTE%
 echo Scene:      %SCRIPT_DIR%\ur5robot_with_2F-85.usda
 if defined MCP_ARGS (
   echo MCP ext:    %MCP_EXT_ROOT%

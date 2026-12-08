@@ -38,6 +38,9 @@ VARIANTS = {"Physics": PHYSICS, "Gripper": GRIPPER}
 #                     the recommended one)
 # With a sensor selected the live heatmap (mcp_bridge/make_tactile_sensor_plot.py) comes up
 # on its own with the contact-force plot.
+#   TELEOP_TACTILE_PLOT=1  open that heatmap from here, inside Isaac, once the teleop runs: no MCP extension
+#                     needed (run_demo.bat sets it; run_demo.sh injects it through the extension instead)
+TACTILE_PLOT = os.environ.get("TELEOP_TACTILE_PLOT", "0") == "1"
 TACTILE_GRIPPERS = {"2F85": ("Robotiq_2F_85", "Tactile_TSF85"), "2F140": ("Robotiq_2F_140", "Tactile_TSF140")}
 # The Hand-E's stroke (TELEOP_GRIPPER=HandE): 50 (default) or 100 mm total opening, the asset's Stroke variant.
 # Chosen before play, with the other variants: switching it in the viewport on a live session can crash Isaac.
@@ -236,6 +239,45 @@ def _select_sensor(stage):
     return "; ".join(notes)
 
 
+def _show_tactile_plot(stage):
+    """The live 7x4 heatmap of the TSF sensor, as mcp_bridge/make_tactile_sensor_plot.py shows it, opened
+    in-process. Called once physics steps, so a Newton model is built by then. Returns a note."""
+    if not (TACTILE_PLOT and SENSORSIM):
+        return None
+    marks = [p for p in stage.Traverse() if p.GetName() == "tactile_zone_visuals"]
+    if not marks:
+        return "no tactile_zone_visuals in the stage (sensor not selected?); no heatmap"
+    import carb
+    from pxr import Usd
+
+    sys.path.insert(0, os.path.join(_teleop_dir(), "..", ".."))
+    from tactile import TactilePlot, make_tactile_sensor
+
+    # .../<gripper>/<side>_inner_finger/tactile_zone_visuals -> .../<gripper>
+    root = str(marks[0].GetPath().GetParentPath().GetParentPath())
+    engine = "physx"
+    try:
+        import isaacsim.physics.newton as ipn
+
+        if ipn.acquire_stage().model is not None:
+            engine = "newton"
+    except Exception:
+        pass
+    with Usd.EditContext(stage, stage.GetSessionLayer()):  # the contact-report schemas must not dirty the scene
+        sensor = make_tactile_sensor(stage, root, engine)
+    old = getattr(carb, "_tactile_sensor_plot", None)
+    if old:  # the same slot as make_tactile_sensor_plot.py, so its --off removes this one too
+        try:
+            old._sub = None
+            old.window.destroy()
+        except Exception:
+            pass
+    plot = TactilePlot()
+    plot.show(sensor)
+    carb._tactile_sensor_plot = plot
+    return "tactile heatmap up: %s, %s" % (type(sensor).__name__, engine)
+
+
 def _set_render_mode():
     """Returns a note about what it did."""
     if RENDER_MODE.lower() == "keep":
@@ -415,6 +457,17 @@ def install():
                 if state["frames"] < _SETTLE_FRAMES:
                     return
                 if _start_tick_teleop(d):
+                    try:
+                        import omni.usd
+
+                        note = _show_tactile_plot(omni.usd.get_context().get_stage())
+                        if note:
+                            print("[physx-autostart] " + note)
+                    except Exception:                 # noqa: BLE001 -- the teleop runs without it
+                        import traceback
+
+                        traceback.print_exc()
+                        print("[physx-autostart] tactile heatmap NOT shown (traceback above)")
                     _done("teleop running (tick-paced)")
                 else:
                     _done("teleop did NOT start -- see the ERR traceback above",
