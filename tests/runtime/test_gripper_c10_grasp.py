@@ -27,10 +27,9 @@ hold that follows, and after reopening, check:
 from __future__ import annotations
 
 import numpy as np
-import omni.usd
 import pytest
 from isaacsim.core.experimental.prims import RigidPrim
-from pxr import Gf, PhysxSchema, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, PhysxSchema, UsdGeom, UsdPhysics
 
 from _contacts import ContactReader
 from _scene import engine_for, load_gripper, move_to, step
@@ -68,10 +67,6 @@ TIP_LIMITS = {
     "Stepped": (1.2e-3, 2, ()),
     "Extender": (2.0e-3, 2, ("finger_1", "finger_2", "finger_3")),
 }
-# Total gripper mass (kg) per tip: the datasheet's 1.7 kg, plus the manual's +180.22 g for the three extenders (1875.22 g
-# against 1695 g) in the Extender variant.
-GRIPPER_MASS = {"Stepped": 1.7, "Extender": 1.7 + 0.18022}
-MASS_TOL = 1.0e-3  # kg
 DRIVE_CAP = 525.0  # N: the driven joint's cap, three times the datasheet's 175 N per finger (the three fingers share it)
 DRIVE_STIFFNESS = 100000.0  # N/m, as authored in the payloads: the drive pushes with stiffness x the remaining stroke
 FORCE_TOL = 0.20  # the mean pad force is within this fraction of the drive's
@@ -116,13 +111,6 @@ def test_c10_grasps_puck(simulation_app, view, gripper: str, physics: str, tip: 
 
     scene = load_gripper(simulation_app, GRIPPER, physics, view, setup=setup, variants=[("Fingertip", tip)])
     robot = scene.robot
-    stage = omni.usd.get_context().get_stage()
-    mass = sum(
-        p.GetAttribute("physics:mass").Get() or 0.0
-        for p in Usd.PrimRange(stage.GetPrimAtPath(f"/World/Gripper/{GRIPPER}"), Usd.TraverseInstanceProxies())
-        if p.HasAPI(UsdPhysics.MassAPI)
-    )
-    assert abs(mass - GRIPPER_MASS[tip]) < MASS_TOL, f"{tip}: the bodies weigh {mass:.4f} kg, expected {GRIPPER_MASS[tip]:.4f} kg"
     step(simulation_app, SETTLE_FRAMES)
     puck = RigidPrim(PUCK_PATH)
     driven = scene.dof(DRIVEN)

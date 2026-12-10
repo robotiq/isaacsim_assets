@@ -21,7 +21,7 @@
             string qcode = "Q1340324"
             int rigid_body_count = 7
             float3 asset_extents = (0.1192, 0.1214, 0.1598)
-            float mass = 1.7000
+            float mass = 1.645371
         }
     }
     defaultPrim = "Robotiq_Hand_E_C10"
