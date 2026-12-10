@@ -17,7 +17,7 @@ out and 8.0 mm higher than on the bare finger, which moves the tip's step to a l
 set by hand in Isaac Sim and decoded to pure translations (no rotation). The manual puts the TCP 8 mm further out with
 extenders, as here. `Flipped` is the default stepped tip turned 180 degrees about the vertical (Z) axis through the middle of its footprint (x 44.7 mm
 on finger 1), so it sits on the same spot of the finger and its outer back, not the stepped pad, faces the gripper axis. The same
-mesh and colliders are reused; only the tip's transform and the tip bodies' centre of mass change (same mass, 30.7 g). The
+mesh and colliders are reused; only the tip's transform and the tip bodies' centre of mass change (same mass, 90.5 g). The
 grip pad of this face has not been measured, and the pivot is the footprint's middle, not a CAD mounting point.
 The
 long and short spacers are not variants yet: they still have to be placed on the finger (see
@@ -43,7 +43,7 @@ The datasheet values were provided by Robotiq for the Hand-E C10.
 | Stroke (diameter) 40 mm | cross-check of the finger travel: the tip's inner face is 20.2 mm from the axis when open (grip-frame `maxOpening` 0.0404 m) |
 | Grip force 25 to 175 N per finger | the force at each pad: 175 N, so a driven-joint cap of 525 N (the three fingers share the driven joint's force) |
 | Closing speed 14 to 107 mm/s | `physxJoint:maxJointVelocity` 0.0535 m/s: **assumption**, half of 107 mm/s, reading the datasheet figure as the speed at which the diameter closes (each finger moves half of it). If it is a per-finger speed, set `FINGER_SPEED = 0.107` in `devel_helpers/gen_hande_c10_layers.py` and regenerate |
-| Gripper weight 1.7 kg | total mass of the rigid bodies, exactly |
+| Gripper weight 1.7 kg | not used: it includes the coupling, which the asset does not model. The rigid bodies weigh the CAD's parts without the coupling, with the weighed tips: 1.645 kg |
 | Payload 10 kg | `gripper_maxPayload` on the gripper site |
 
 The finger travel, 19.2 mm, is **measured** on Robotiq's open and closed CAD assemblies (the fingers go from 51.3 mm
@@ -51,10 +51,9 @@ to 32.1 mm from the axis); the datasheet's 40 mm of diameter stroke would give 2
 
 ## How it is modelled
 
-- **Masses.** A finger stub (the aluminium slider plus its two steel tip screws) is 16.1 g and a stepped tip 30.7 g, from
-  the baked CAD meshes (aluminium 2700 kg/m3, steel 7850 kg/m3). The base takes the rest of the 1.7 kg (1559.7 g). The
-  defeatured CAD has no motor inside, so the base mass is spread over the visible solids and its real centre of mass is
-  probably deeper. Centre of mass and principal moments come from the closed meshes.
+- **Masses.** The base's mass, centre of mass and inertia are the sum of the CAD's parts (1263.7 g, gripper alone). A finger
+  stub (the steel slider plus its two steel tip screws) is 36.8 g and a stainless stepped tip 90.5 g (weighed); their
+  centre of mass and principal moments come from the closed meshes.
 - **Drive.** A position drive on `finger_1_joint`, stiffness 100000 N/m and damping 283 N.s/m (the Hand-E's damping ratio),
   capped at 525 N: three times the datasheet's 175 N per finger, as the three fingers share the driven joint's force. The
   drive pushes with stiffness x the remaining stroke up to the cap, and a finger stopped by an object of diameter d is left
@@ -77,12 +76,12 @@ to 32.1 mm from the axis); the datasheet's 40 mm of diameter stroke would give 2
 - The long and short spacers (D-042, D-043) are in Robotiq's CAD set but not baked: how they mount on the finger has to be
   confirmed first.
 - The Newton drive and MuJoCo solver values are copied from the Hand-E and have been checked only by the runtime tests below.
-- In the `Extender` variant each fingertip body is the stepped tip moved onto the extender plus the extender: 30.7 g + 60.1 g.
+- In the `Extender` variant each fingertip body is the stepped tip moved onto the extender plus the extender: 90.5 g + 60.1 g.
   The extender's mass is the manual's +180.22 g for the three extenders with their screws (1875.22 g against 1695 g),
   spread over the CAD volume (the CAD has no screws, so the density comes out at 8.3 g/cm3, above steel's 7.85). The
   centre of mass and the moments are those of the two meshes together. The base mass is unchanged, so the variant weighs
-  1.88 kg.
-- A per-tip mass and a measured grip force are not available: the force is the datasheet's maximum.
+  1.826 kg.
+- A measured grip force is not available: the force is the datasheet's maximum.
 
 ## Generated files and tests
 
