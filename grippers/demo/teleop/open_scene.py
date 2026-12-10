@@ -93,6 +93,16 @@ _WARMUP_FRAMES = 5
 _TIMEOUT_S = 180.0
 
 
+def _import_tactile():
+    """grippers/tactile, the TSF sensor's readers and heatmap."""
+    path = os.path.normpath(os.path.join(_teleop_dir(), "..", ".."))  # grippers/, which holds tactile/
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    import tactile
+
+    return tactile
+
+
 def _teleop_dir():
     for cand in (os.environ.get("TELEOP_DIR"),
                  os.path.dirname(os.path.abspath(__file__))
@@ -225,11 +235,9 @@ def _select_sensor(stage):
         try:
             from pxr import Usd
 
-            sys.path.insert(0, os.path.join(_teleop_dir(), "..", ".."))
-            from tactile.contact_points import ContactPointReader
-
+            tactile = _import_tactile()
             with Usd.EditContext(stage, stage.GetSessionLayer()):  # keep the scene file clean
-                ContactPointReader(asset, str(edit.GetPath()) + "/" + asset, "physx").prepare(stage)
+                tactile.ContactPointReader(asset, str(edit.GetPath()) + "/" + asset, "physx").prepare(stage)
             notes.append("pad contact reports enabled")
         except Exception:
             import traceback
@@ -240,41 +248,14 @@ def _select_sensor(stage):
 
 
 def _show_tactile_plot(stage):
-    """The live 7x4 heatmap of the TSF sensor, as mcp_bridge/make_tactile_sensor_plot.py shows it, opened
-    in-process. Called once physics steps, so a Newton model is built by then. Returns a note."""
+    """The live 7x4 heatmap of the TSF sensor (tactile.show_tactile_plot, as mcp_bridge/make_tactile_sensor_plot.py
+    shows it), opened in-process. Called once physics steps, so a Newton model is built by then. Returns a note."""
     if not (TACTILE_PLOT and SENSORSIM):
         return None
-    marks = [p for p in stage.Traverse() if p.GetName() == "tactile_zone_visuals"]
-    if not marks:
-        return "no tactile_zone_visuals in the stage (sensor not selected?); no heatmap"
-    import carb
-    from pxr import Usd
-
-    sys.path.insert(0, os.path.join(_teleop_dir(), "..", ".."))
-    from tactile import TactilePlot, make_tactile_sensor
-
-    # .../<gripper>/<side>_inner_finger/tactile_zone_visuals -> .../<gripper>
-    root = str(marks[0].GetPath().GetParentPath().GetParentPath())
-    engine = "physx"
-    try:
-        import isaacsim.physics.newton as ipn
-
-        if ipn.acquire_stage().model is not None:
-            engine = "newton"
-    except Exception:
-        pass
-    with Usd.EditContext(stage, stage.GetSessionLayer()):  # the contact-report schemas must not dirty the scene
-        sensor = make_tactile_sensor(stage, root, engine)
-    old = getattr(carb, "_tactile_sensor_plot", None)
-    if old:  # the same slot as make_tactile_sensor_plot.py, so its --off removes this one too
-        try:
-            old._sub = None
-            old.window.destroy()
-        except Exception:
-            pass
-    plot = TactilePlot()
-    plot.show(sensor)
-    carb._tactile_sensor_plot = plot
+    shown = _import_tactile().show_tactile_plot(stage)
+    if shown is None:
+        return "no tactile markers in the stage (sensor not selected?); no heatmap"
+    sensor, engine = shown
     return "tactile heatmap up: %s, %s" % (type(sensor).__name__, engine)
 
 

@@ -1,6 +1,7 @@
 """Live heatmap window of a tactile sensor reader (readers.py): two 7 x 4 grids, left / right pad.
 
-Used by the --gui runs of the runtime tests and by the demo's make_tactile_sensor_plot.py. The
+Used by the --gui runs of the runtime tests and, through ``show_tactile_plot``, by the teleop demo
+(open_scene.py and mcp_bridge/make_tactile_sensor_plot.py). The
 window reads ``reader.read()`` every frame while the timeline plays; the reader's ``title``,
 ``caption``, ``unit`` and ``floor`` say what it shows. One window; ``show(reader)`` rebinds it.
 """
@@ -9,7 +10,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from .readers import COLS, ROWS, SIDES
+from .readers import COLS, ROWS, SIDES, find_tactile_root, make_tactile_sensor
+
+PLOT_SLOT = "_tactile_sensor_plot"  # on carb, so a later call (or --off) finds the live plot
 
 
 def _heat(v: float) -> int:
@@ -94,3 +97,56 @@ class TactilePlot:
                     text.text = f"{v:.2f}" if v > 0.01 * self.reader.floor else ""
                     text.style = {"color": 0xFF000000 if v > 0.5 * self.scale else 0xFFFFFFFF, "font_size": 12}
             self.labels[side].text = f"{side}: peak {g.max():.2f} {self.reader.unit} (scale {self.scale:.2f})"
+
+
+def _engine() -> str:
+    """``newton`` when its model is built, else ``physx``."""
+    try:
+        import isaacsim.physics.newton as ipn
+
+        if ipn.acquire_stage().model is not None:
+            return "newton"
+    except Exception:
+        pass
+    return "physx"
+
+
+def close_tactile_plot() -> bool:
+    """Remove the plot ``show_tactile_plot`` keeps. Returns whether there was one."""
+    import carb
+
+    old = getattr(carb, PLOT_SLOT, None)
+    if not old:
+        return False
+    try:
+        old._sub = None
+    except Exception:
+        pass
+    try:
+        old.window.destroy()
+    except Exception:
+        pass
+    setattr(carb, PLOT_SLOT, None)
+    return True
+
+
+def show_tactile_plot(stage, quantity: str = "force", root: str | None = None):
+    """Attach a live TactilePlot to the stage's tactile sensor, replacing the previous one.
+
+    ``root`` defaults to the first gripper with tactile markers. Returns ``(sensor, engine)``, or None when
+    the stage has no tactile sensor.
+    """
+    import carb
+    from pxr import Usd
+
+    root = root or find_tactile_root(stage)
+    if root is None:
+        return None
+    engine = _engine()
+    close_tactile_plot()
+    with Usd.EditContext(stage, stage.GetSessionLayer()):  # the contact-report schemas must not dirty the scene
+        sensor = make_tactile_sensor(stage, root, engine, quantity=quantity)
+    plot = TactilePlot()
+    plot.show(sensor)
+    setattr(carb, PLOT_SLOT, plot)
+    return sensor, engine

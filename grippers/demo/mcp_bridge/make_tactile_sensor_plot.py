@@ -50,23 +50,18 @@ if QUANTITY not in ("force", "response", "depth"):
 
 if "--off" in sys.argv:
     code = r'''
-import carb
-p = getattr(carb, "_tactile_sensor_plot", None)
-if p:
-    try: p._sub = None
-    except Exception: pass
-    try: p.window.destroy()
-    except Exception: pass
-    carb._tactile_sensor_plot = None
-    print("tactile sensor plot removed")
-else:
-    print("no tactile sensor plot")
-'''
+import sys
+PKG = %r
+if PKG not in sys.path:
+    sys.path.insert(0, PKG)
+from tactile import close_tactile_plot
+print("tactile sensor plot removed" if close_tactile_plot() else "no tactile sensor plot")
+''' % GRIPPER_PACKAGE_DIR
 else:
     code = r'''
 import sys, traceback
 try:
-    import carb, omni.usd
+    import omni.usd
     PKG = %r
     IF_PRESENT = %r
     QUANTITY = %r
@@ -75,41 +70,22 @@ try:
         sys.path.insert(0, PKG)
     for m in [m for m in sys.modules if m == "tactile" or m.startswith("tactile.")]:
         del sys.modules[m]  # pick up edits to the package
-    from tactile import TactilePlot, make_tactile_sensor
-
-    old = getattr(carb, "_tactile_sensor_plot", None)
-    if old:
-        try: old._sub = None
-        except Exception: pass
-        try: old.window.destroy()
-        except Exception: pass
+    from tactile import close_tactile_plot, find_tactile_root, show_tactile_plot
 
     stage = omni.usd.get_context().get_stage()
-    marks = [p for p in stage.Traverse() if p.GetName() == "tactile_zone_visuals"]
-    if not marks:
+    root = find_tactile_root(stage)
+    if root is None:
+        close_tactile_plot()
         if IF_PRESENT:
             print("no tactile sensor in the stage; no plot")
         else:
             raise RuntimeError("no tactile_zone_visuals in the stage: select the TSF fingertip (Tactile_TSF85 / "
                                "Tactile_TSF140) and a SensorSim")
     else:
-        # .../<gripper>/<side>_inner_finger/tactile_zone_visuals -> .../<gripper>
-        root = str(marks[0].GetPath().GetParentPath().GetParentPath())
-        engine = "physx"
-        try:
-            import isaacsim.physics.newton as ipn
-            if ipn.acquire_stage().model is not None:
-                engine = "newton"
-        except Exception:
-            pass
-        from pxr import PhysxSchema, Usd
+        from pxr import PhysxSchema
         pads = [stage.GetPrimAtPath(root + "/" + n) for n in ("left_fingertip", "right_fingertip")]
         was_ready = all(p.HasAPI(PhysxSchema.PhysxContactReportAPI) for p in pads)
-        with Usd.EditContext(stage, stage.GetSessionLayer()):  # the contact-report schemas must not dirty the scene
-            sensor = make_tactile_sensor(stage, root, engine, quantity=QUANTITY)
-        plot = TactilePlot()
-        plot.show(sensor)
-        carb._tactile_sensor_plot = plot
+        sensor, engine = show_tactile_plot(stage, QUANTITY, root)
         import omni.timeline
         tl = omni.timeline.get_timeline_interface()
         if engine == "physx" and type(sensor).__name__ == "EffectiveTactile" and not was_ready and tl.is_playing():

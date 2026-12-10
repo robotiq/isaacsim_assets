@@ -155,7 +155,7 @@ if defined ISAACSIM_LAUNCHER (
 set "LAUNCHER=%ISAACSIM_ROOT%\%ISAACSIM_LAUNCHER%"
 
 if not exist "%LAUNCHER%" (
-  echo Error: Isaac Sim launcher not found at: %LAUNCHER% 1>&2
+  echo Error: Isaac Sim launcher not found at: "%LAUNCHER%" 1>&2
   echo Set ISAACSIM_ROOT to your Isaac Sim install directory. 1>&2
   exit /b 1
 )
@@ -200,7 +200,7 @@ if defined TELEOP_SENSORSIM echo Sensor:     %TELEOP_SENSORSIM%
 if defined TELEOP_SENSORSIM echo Heatmap:    %HEATMAP_NOTE%
 echo Scene:      %SCRIPT_DIR%\ur5robot_with_2F-85.usda
 if defined MCP_ARGS (
-  echo MCP ext:    %MCP_EXT_ROOT%
+  echo MCP ext:    "%MCP_EXT_ROOT%"
 ) else (
   echo MCP ext:    not found ^(optional^)
 )
