@@ -6,10 +6,10 @@ Names are imported on first use, so ``tactile.effective_response`` (numpy / scip
 _EXPORTS = {
     "ContactPoint": "contact_points", "ContactPointReader": "contact_points", "link_contacts": "contact_points",
     "effective_response": "effective_response", "pad_maps": "effective_response", "patch_force": "effective_response",
-    "TactilePlot": "plot",
+    "TactilePlot": "plot", "show_tactile_plot": "plot", "close_tactile_plot": "plot", "PLOT_SLOT": "plot",
     "COLS": "readers", "ROWS": "readers", "SIDES": "readers", "PAD_LINKS": "readers", "EffectiveTactile": "readers",
     "RaycastTactile": "readers", "TactileSensor": "readers", "make_tactile_sensor": "readers",
-    "markers_path": "readers",
+    "markers_path": "readers", "find_tactile_root": "readers", "MARKERS": "readers",
 }
 __all__ = list(_EXPORTS)
 

@@ -32,8 +32,20 @@ SIDES = {"left": 1.0, "right": -1.0}  # the inward contact normal in each inner 
 PAD_LINKS = {"left": "left_fingertip", "right": "right_fingertip"}
 
 
+MARKERS = "tactile_zone_visuals"  # the taxel markers' prim, under each inner finger
+
+
 def markers_path(root: str, side: str) -> str:
-    return f"{root}/{side}_inner_finger/tactile_zone_visuals"
+    return f"{root}/{side}_inner_finger/{MARKERS}"
+
+
+def find_tactile_root(stage) -> str | None:
+    """The inverse of ``markers_path``: the root of the first gripper in the stage with tactile markers, or None."""
+    for prim in stage.Traverse():
+        if prim.GetName() == MARKERS:
+            # .../<gripper>/<side>_inner_finger/tactile_zone_visuals -> .../<gripper>
+            return str(prim.GetPath().GetParentPath().GetParentPath())
+    return None
 
 
 class TactileSensor:
