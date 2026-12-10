@@ -35,6 +35,10 @@ def _usd(gripper: str, path: str | os.PathLike | None) -> str:
     return str(usd)
 
 
+# finger_joint's max effort (N*m): the asset's Physx_parallel_grip value
+EFFORT_LIMIT = {"Robotiq_2F_85": 26.0, "Robotiq_2F_140": 24.0}
+
+
 def _gripper_cfg(gripper: str, tip: str, path: str | os.PathLike | None) -> ArticulationCfg:
     return ArticulationCfg(
         spawn=sim_utils.UsdFileCfg(
@@ -47,7 +51,7 @@ def _gripper_cfg(gripper: str, tip: str, path: str | os.PathLike | None) -> Arti
         actuators={
             # the other gripper joints follow finger_joint through PhysX mimic joints
             "gripper": ImplicitActuatorCfg(
-                joint_names_expr=["finger_joint"], effort_limit_sim=26.0, stiffness=3.0, damping=0.05
+                joint_names_expr=["finger_joint"], effort_limit_sim=EFFORT_LIMIT[gripper], stiffness=3.0, damping=0.05
             ),
         },
     )
