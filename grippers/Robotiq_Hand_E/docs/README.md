@@ -81,7 +81,7 @@ pad the Newton case slips 5.5 mm (the limit is 2 mm), with 130 N it slips 0.7 mm
 This is above the manual's 100 N limit on the force exerted at the end of the fingertips, so **the asset
 does not respect that limit**: do not use the simulated force as a statement of what the real gripper may
 apply. To get the manual's values back (cap 200 N), set `EXTRA_TIP_FORCE_FOR_SIM = 0.0` and regenerate the
-layers (`python3 devel_helpers/gen_hande_layers.py`, which needs the `pxr` USD bindings); the Newton lift
+layers (`python3 devel_helpers/gen_hande_layers.py`, which needs the `pxr` USD python bindings (e.g. `usd-core`), `numpy`, `scipy` and `trimesh`); the Newton lift
 test then fails on slip.
 
 ## Stroke100 (100 mm stroke)
@@ -93,10 +93,10 @@ default and is the asset described above; nothing about it changes with this var
 | --- | --- | --- |
 | Finger travel (`physics:upperLimit` of both joints) | 25 mm | 50 mm |
 | Pad-to-pad opening, Std tips (`gripper_maxOpening`) | 50 mm | 100 mm (other tips: their `Stroke50` value + 50 mm) |
-| Base | the Hand-E CAD | the P7L CAD: a 125 mm rack plate along the finger axis, mass 0.9253 kg (was 0.8633 kg) |
-| Finger body | 45 mm long, 17.8 g | 70 mm long, 28.5 g |
+| Base | the Hand-E CAD, 0.825 kg | the P7L CAD: a 125 mm rack plate along the finger axis, 0.912 kg |
+| Finger body (steel rack) | 45 mm long, 49.6 g | 70 mm long, 82.0 g |
 | Fingertips | stock | the same stock tips (all five), 25 mm further out each |
-| Drive, speed, forces, fingertip masses | | unchanged: the datasheet is the same, only the stroke changes |
+| Drive, speed, forces | | unchanged: the datasheet is the same, only the stroke changes |
 
 How it is built:
 
@@ -111,8 +111,8 @@ How it is built:
 - `Stroke` is the first variant set, so its payloads win over those of the other sets. `Stroke100` sits next to
   the stroke-50 meshes (each link's `mesh_0` is deactivated, the new part is `mesh_s100`) and carries its own
   `Physics` and `Fingertip` deltas as nested variant sets, so none of the `Stroke50` layers is touched.
-- Mass, centre of mass and box inertia are estimated like the stroke-50 ones: 2800 kg/m³ × baked mesh volume,
-  bounding-box centre. The fingertip centres of mass move 25 mm with the tips. The grasp is the stroke-50
+- Mass, centre of mass and inertia come from the P7L CAD assembly, split into links like the stroke-50 ones
+  (see `devel_helpers/gen_hande_layers.py`). The fingertip centres of mass move 25 mm with the tips. The grasp is the stroke-50
   one: the same `drive:linear:physics:*` values and per-tip force caps (the tips are at the same height above
   the housing, so the spec-sheet force curves apply as they are).
 
