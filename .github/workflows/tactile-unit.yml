@@ -1,6 +1,7 @@
 # Unit tests of the TSF-85 tactile model (Eq. 1, the force / response maps, the contact aggregation):
 # pure numpy / scipy, plus torch (CPU) for the taxel force spreading of grippers/tactile_sensors; no Isaac Sim,
-# no GPU. The runtime tests of the sensor (tests/runtime) need Isaac.
+# no GPU. The runtime tests of the sensor (tests/runtime) need Isaac. Also the layer generators' mass-property
+# helpers (devel_helpers/mass_props.py: trimesh, and usd-core to read a part).
 name: tactile-unit
 
 on:
@@ -11,6 +12,7 @@ on:
       - 'grippers/tactile/**'
       - 'grippers/tactile_sensors/**'
       - 'tests/unit/**'
+      - 'devel_helpers/mass_props.py'
       - '.github/workflows/tactile-unit.yml'
   merge_group:
 
@@ -22,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install numpy scipy pytest
+      - run: pip install numpy scipy pytest trimesh usd-core
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e grippers/tactile_sensors
       - run: python -m pytest tests/unit -v
