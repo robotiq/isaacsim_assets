@@ -24,12 +24,14 @@ Generated (all under grippers/Robotiq_Hand_E/):
 
 Not generated: `parts/` (baked from the CAD; the Stroke100 ones by gen_hande_s100_parts.py) and `materials/`.
 
-Usage (needs the `pxr` USD python bindings, e.g. `usd-core`):
+Usage (needs the `pxr` USD python bindings (e.g. `usd-core`), `numpy`, `scipy` and `trimesh`):
     python3 devel_helpers/gen_hande_layers.py
 """
 import os
 
 from pxr import Usd, UsdGeom, UsdPhysics
+
+import mass_props as mp
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "grippers", "Robotiq_Hand_E")
 N = "Robotiq_Hand_E"
@@ -126,11 +128,21 @@ def tip_hulls(key, side):
 
 INSIDE_OFFSET = 0.009  # m, Inside screw-hole row vs Outside (rows at 31 mm / 22 mm from the centre)
 STROKE = 0.025  # m, travel of each finger
-DENSITY = 2800.0  # kg/m^3 (aluminium); reproduces the published 0.864 kg body / 0.038 kg finger+tip
-# Mass/CoM/box-inertia estimates from the baked CAD meshes (volume x DENSITY, bbox centre).
-BASE = dict(mass=0.8633, com=(0, 0, 0.0472), dims=(0.075, 0.075, 0.1041))
-STUB = dict(mass=0.01784, com=(-0.0141, -0.0139, 0.0925), dims=(0.0138, 0.0452, 0.0164))  # LEFT finger stub
-TIP = dict(mass=0.0201, com=(-0.0041, -0.0271, 0.1229), dims=(0.0292, 0.0174, 0.0465))  # LEFT Std tip, shared by ALL tips
+# Link mass properties from the CAD assemblies (gripper alone, no coupling; fingers open), in the gripper frame.
+# base_link: everything but the fingers. Finger: the steel rack, with the two screws and the dowel pin that hold the tip.
+# LEFT finger; the right one is it turned 180 deg about Z.
+# The brake is carried at 80 g.
+BASE = dict(mass=0.824681, com=(0.000252, 4.5e-05, 0.045648), diag=(0.000433929, 0.000935003, 0.000971554),
+            axes=(0.002146, 0.711769, 0.004282, -0.702397))
+STUB = dict(mass=0.049617, com=(-0.014135, -0.014266, 0.092342), diag=(1.53872e-06, 7.54002e-06, 8.06036e-06),
+            axes=(0.506663, 0.492847, -0.511722, -0.488401))
+BASE_100 = dict(mass=0.912136, com=(0.00024, 3e-05, 0.050102), diag=(0.000612714, 0.00103379, 0.00123894),
+                axes=(0.000695, -0.711817, -0.00164, 0.702363))
+STUB_100 = dict(mass=0.082013, com=(-0.014293, -0.027338, 0.092241), diag=(2.43257e-06, 3.24677e-05, 3.32028e-05),
+                axes=(0.505199, 0.494692, -0.502221, -0.497823))
+# Fingertip mass (kg) per tip: weighed (Std, Flat_Overmolded, Extender) or from the CAD (Support). Bin_Picking has neither:
+# its mesh at the density of aluminium 7075 (2810 kg/m^3). CoM and inertia: the tip mesh at uniform density.
+TIP_MASS = {"std": 0.02019, "flat_overmolded": 0.02115, "support": 0.01742, "extender": 0.03605, "binpick": 0.01605}
 QCODE = "Q1340324"  # Wikidata Q-code SimReady SR.003 requires; same gripper concept as the 2F-85 / 2F-140
 GRIP_FRAME_Z = 0.13  # m, provisional TCP between the pads
 PAD_WIDTH = 0.0198  # m, fingertip pad width along X (GR.003 grip-line length), Std tips
@@ -140,17 +152,50 @@ TIP_OPENING = {"flat_overmolded": 0.0491, "support": 0.0378, "extender": 0.0316,
 MAX_OPENING = 0.050  # m, pad-to-pad at full open (Std tips, Outside mount; = 2 x STROKE)
 
 
-def mirror(v):
-    """Right-side value of a left-side CoM: the right finger is the left turned 180 deg about Z."""
-    return (-v[0], -v[1], v[2])
+def tip_body(key, side, shift=0.0):
+    """Mass properties of a fingertip part, its CoM moved `shift` m outward (the Stroke100 fingers open further)."""
+    d = mp.body(os.path.join(ROOT, "parts", f"{N}_fingertip_{key}_{side}.usd"), TIP_MASS[key])
+    out = -1 if side == "left" else 1
+    return dict(d, com=(d["com"][0], d["com"][1] + out * shift, d["com"][2]))
 
 
-def box_inertia(m, d):
-    return (m / 12 * (d[1] ** 2 + d[2] ** 2), m / 12 * (d[0] ** 2 + d[2] ** 2), m / 12 * (d[0] ** 2 + d[1] ** 2))
+def tip_mass_variants(shift=0.0, com_only=False):
+    """The root prim's over, with a Fingertip variant per tip authoring its fingertip bodies' mass attributes (only the
+    CoM with `com_only`). In variants, as a local opinion would beat every variant's; the default selection serves
+    the configuration path, which never composes the root layer (whose selection is stronger)."""
+    out = ""
+    for key, variant, _ in TIPS:
+        overs = ""
+        for side in ("left", "right"):
+            d = tip_body(key, side, shift)
+            attrs = (f'                    point3f physics:centerOfMass = {mp.fmt3(d["com"])}' if com_only
+                     else mp.mass_attrs(d, 20))
+            schema = "" if com_only else ' (\n                    prepend apiSchemas = ["PhysicsMassAPI"]\n                )'
+            overs += f'''                over "{side}_fingertip"{schema}
+                {{
+{attrs}
+                }}
+
+'''
+        out += f'''        "{variant}" {{
+            over "{N}"
+            {{
+{overs.rstrip()}
+            }}
+        }}
+'''
+    return f'''    variantSet "Fingertip" = {{
+{out.rstrip()}
+    }}'''
 
 
-def fmt3(t):
-    return "(%.9g, %.9g, %.9g)" % tuple(t)
+# The root prim's over in a layer that carries tip_mass_variants: its default Fingertip selection.
+TIP_SELECTION = f'''over "{N}" (
+    variants = {{
+        string Fingertip = "{TIPS[0][1]}"
+    }}
+    prepend variantSets = ["Fingertip"]
+)'''
 
 
 def w(path, txt):
@@ -365,7 +410,7 @@ def gen_tip_payloads():
     # "{var}" fingertip variant: deactivate the default tip and reference the {desc}
     # parts (baked into the Isaac frame at the OUTSIDE hole row). Its collider is authored
     # (inert) in {N}_physx_common_physics.usda, so it composes only under a PhysX Physics
-    # variant. Tip mass is the shared value from fingertip_physics.
+    # variant, and its mass properties in {N}_fingertip_physics.usda, only under a Physics variant.
     # GENERATED by devel_helpers/gen_hande_layers.py -- do not edit by hand.
     defaultPrim = "{N}"
     metersPerUnit = 1
@@ -408,7 +453,7 @@ over "{N}"
     # the finger instead of the outer one -- {mm:g} mm towards the gripper centerline. The left
     # fingertip moves +Y, the right one -Y; geometry and tip collider both follow (the
     # collider is part of the instanced fingertip geometry). The tip rigid body's centre of
-    # mass is not shifted ({mm:g} mm on a ~{TIP["mass"] * 1000:.0f} g body).
+    # mass is not shifted ({mm:g} mm on a {min(TIP_MASS.values()) * 1000:.0f} to {max(TIP_MASS.values()) * 1000:.0f} g body).
     # GENERATED by devel_helpers/gen_hande_layers.py -- do not edit by hand.
     defaultPrim = "{N}"
     metersPerUnit = 1
@@ -435,28 +480,24 @@ over "Meshes"
 
 # ---------------------------------------------------------------- physics layers
 def gen_body_mass():
-    def link(name, d, com, note=""):
+    def link(name, d, note=""):
         return f'''        {note}over "{name}" (
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {{
-            point3f physics:centerOfMass = {fmt3(com)}
-            float3 physics:diagonalInertia = {fmt3(box_inertia(d["mass"], d["dims"]))}
-            float physics:mass = {d["mass"]}
-            quatf physics:principalAxes = {IDQ}
+{mp.mass_attrs(d, 12)}
         }}
 '''
-    note = "# Mirrors left_finger: same mass/inertia, CoM x/y negated.\n        "
-    right_finger = link("right_finger", STUB, mirror(STUB["com"]), note).rstrip()
+    note = "# left_finger turned 180 deg about Z.\n        "
+    right_finger = link("right_finger", mp.turned_z180(STUB), note).rstrip()
     w(f"payloads/{N}_body_mass_physics.usda", HDR + f'''(
     # Shared rigid-body mass for the three Hand-E body links (base + two sliding finger
     # stubs). Engine-neutral (UsdPhysics only), sublayered by the PhysX variant.
     #
     # Every body link carries its collider in the shared invisible /Meshes scope, so PhysX
-    # cannot auto-compute mass -- it is authored explicitly. Values are derived from the
-    # baked CAD meshes: mass = {DENSITY:.0f} kg/m^3 (aluminium) x mesh volume (this reproduces
-    # the published 0.864 kg body / 0.038 kg finger+tip figures), centre of mass = bounding-box
-    # centre, inertia = solid-box model on the mesh bounding box.
+    # cannot auto-compute mass -- it is authored explicitly. Mass, centre of mass and inertia come
+    # from the CAD assembly (gripper alone, no coupling). The finger is the steel rack with the
+    # screws and dowel pin that hold the tip.
     # GENERATED by devel_helpers/gen_hande_layers.py -- do not edit by hand.
     defaultPrim = "{N}"
     metersPerUnit = 1
@@ -467,8 +508,8 @@ over "{N}"
 {{
     over "{N}"
     {{
-{link("base_link", BASE, BASE["com"])}
-{link("left_finger", STUB, STUB["com"])}
+{link("base_link", BASE)}
+{link("left_finger", STUB)}
 {right_finger}
     }}
 }}
@@ -476,17 +517,12 @@ over "{N}"
 
 
 def gen_fingertip_physics():
-    def tip(side, com, note=""):
-        return f'''        {note}over "{side}_fingertip" (
+    def tip(side):
+        return f'''        over "{side}_fingertip" (
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
             kind = "group"
         )
         {{
-            point3f physics:centerOfMass = {fmt3(com)}
-            float3 physics:diagonalInertia = {fmt3(box_inertia(TIP["mass"], TIP["dims"]))}
-            float physics:mass = {TIP["mass"]}
-            quatf physics:principalAxes = {IDQ}
-
             def PhysicsFixedJoint "FixedJoint"
             {{
                 rel physics:body0 = <{R}/{side}_finger>
@@ -505,11 +541,8 @@ def gen_fingertip_physics():
     # fingertip rigid bodies and their PhysicsFixedJoints (welded to the finger stub, rigid
     # like a screw). Sublayered by every Physics variant.
     #
-    # Mass/CoM/inertia are shared by ALL Fingertip variants (estimates from the Std tip:
-    # {DENSITY:.0f} kg/m^3 x CAD volume = {TIP["mass"] * 1000:.0f} g, CoM = bounding-box centre, box inertia). The
-    # other tips differ by a few grams (Support ~6 g ... Flat_Overmolded ~26 g); refine per
-    # tip if grasp dynamics ever need it. The right side mirrors the left (CoM x/y negated).
-    # This layer only composes under a Physics variant, never under Physics = "None".
+    # The tip bodies' mass, CoM and inertia, per Fingertip variant: TIP_MASS in the generator, CoM and inertia from
+    # the tip's mesh at uniform density. This layer only composes under a Physics variant, never under Physics = "None".
     # GENERATED by devel_helpers/gen_hande_layers.py -- do not edit by hand.
     defaultPrim = "{N}"
     metersPerUnit = 1
@@ -519,12 +552,14 @@ def gen_fingertip_physics():
     upAxis = "Z"
 )
 
-over "{N}"
+{TIP_SELECTION}
 {{
     over "{N}"
     {{
-{tip("left", TIP["com"])}
-{tip("right", mirror(TIP["com"]))}    }}
+{tip("left")}
+{tip("right")}    }}
+
+{tip_mass_variants()}
 }}
 ''')
 
@@ -1036,26 +1071,6 @@ S100_LINKS = [("base_link", "base"), ("left_finger", "finger_left"), ("right_fin
 S100_MESH = "mesh_s100"  # child of /Meshes/<link> holding the Stroke100 part (the stroke-50 mesh_0 is deactivated)
 
 
-def part_stats(part):
-    """mass / centre / box dims of a baked part, estimated like the stroke-50 ones (signed mesh volume x DENSITY,
-    bounding-box centre), rounded the same way."""
-    st = Usd.Stage.Open(os.path.join(ROOT, "parts", f"{N}_s100_{part}.usd"))
-    m = UsdGeom.Mesh(st.GetPrimAtPath("/World/mesh_0"))
-    pts = [tuple(p) for p in m.GetPointsAttr().Get()]
-    idx = m.GetFaceVertexIndicesAttr().Get()
-    vol = 0.0
-    for i in range(0, len(idx), 3):
-        a, b, c = (pts[k] for k in idx[i:i + 3])
-        vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
-    lo = [min(p[k] for p in pts) for k in range(3)]
-    hi = [max(p[k] for p in pts) for k in range(3)]
-    return dict(
-        mass=round(vol * DENSITY, 5),
-        com=tuple(round((lo[k] + hi[k]) / 2, 4) for k in range(3)),
-        dims=tuple(round(hi[k] - lo[k], 4) for k in range(3)),
-    )
-
-
 def s100_tip_opening(key):
     return round(TIP_OPENING[key] + 2 * TIP_SHIFT, 4)
 
@@ -1133,8 +1148,8 @@ over "{N}"
     for key, var, desc in TIPS[1:]:
         w(f"payloads/{N}_s100_fingertip_{key}.usda", HDR + f'''(
     # "{var}" fingertip on the Stroke100 stroke: the grip frame\'s opening is the stroke-50 one plus
-    # {2 * TIP_SHIFT * 1000:g} mm (each finger {TIP_SHIFT * 1000:g} mm further out). Everything else about the tip comes from
-    # {N}_fingertip_{key}.usda.
+    # {2 * TIP_SHIFT * 1000:g} mm (each finger {TIP_SHIFT * 1000:g} mm further out). The tip\'s centre of mass as far out is in
+    # {N}_s100_neutral_physics.usda; everything else about the tip comes from {N}_fingertip_{key}.usda.
     # GENERATED by devel_helpers/gen_hande_layers.py -- do not edit by hand.
     defaultPrim = "{N}"
     metersPerUnit = 1
@@ -1177,18 +1192,9 @@ over "{N}"
 
 
 def gen_s100_physics():
-    base, stub = part_stats("base"), part_stats("finger_left")
-    tip_com = (TIP["com"][0], round(TIP["com"][1] - TIP_SHIFT, 4), TIP["com"][2])
-    link = lambda name, d, com, note="": f'''        {note}over "{name}"
+    link = lambda name, d, note="": f'''        {note}over "{name}"
         {{
-            point3f physics:centerOfMass = {fmt3(com)}
-            float3 physics:diagonalInertia = {fmt3(box_inertia(d["mass"], d["dims"]))}
-            float physics:mass = {d["mass"]}
-        }}
-'''
-    tip = lambda side, com: f'''        over "{side}_fingertip"
-        {{
-            point3f physics:centerOfMass = {fmt3(com)}
+{mp.mass_attrs(d, 12)}
         }}
 '''
     joint = lambda name: f'''            over "{name}"
@@ -1196,12 +1202,12 @@ def gen_s100_physics():
                 float physics:upperLimit = {STROKE100:g}
             }}
 '''
-    note = "# Mirrors left_finger: same mass/inertia, CoM x/y negated.\n        "
+    note = "# left_finger turned 180 deg about Z.\n        "
     w(f"payloads/{N}_s100_neutral_physics.usda", HDR + f'''(
     # Engine-neutral physics deltas of the Stroke100 variant (UsdPhysics only): finger travel {STROKE100 * 1000:g} mm,
-    # the Stroke100 base / finger masses, and the fingertip centres of mass {TIP_SHIFT * 1000:g} mm further out. Same
-    # estimates as the stroke-50 layers ({DENSITY:.0f} kg/m^3 x baked CAD volume, bounding-box centre, box inertia). Everything
-    # else (drives, forces, tip masses) is the stroke-50 value: the datasheet is the same. Sublayered by the Stroke100
+    # the Stroke100 base / finger mass properties (from its CAD assembly, like the stroke-50 ones), and each tip\'s
+    # centre of mass {TIP_SHIFT * 1000:g} mm further out. Everything else is the stroke-50 value (drives, forces: the
+    # datasheet is the same; tip masses: the same tips). Sublayered by the Stroke100
     # PhysX / Newton payloads, so it only composes under a Physics variant.
     # GENERATED by devel_helpers/gen_hande_layers.py -- do not edit by hand.
     defaultPrim = "{N}"
@@ -1209,16 +1215,13 @@ def gen_s100_physics():
     upAxis = "Z"
 )
 
-over "{N}"
+{TIP_SELECTION}
 {{
     over "{N}"
     {{
-{link("base_link", base, base["com"])}
-{link("left_finger", stub, stub["com"])}
-{link("right_finger", stub, mirror(stub["com"]), note).rstrip()}
-
-{tip("left", tip_com)}
-{tip("right", mirror(tip_com)).rstrip()}
+{link("base_link", BASE_100)}
+{link("left_finger", STUB_100)}
+{link("right_finger", mp.turned_z180(STUB_100), note).rstrip()}
 
         over "Joints"
         {{
@@ -1226,6 +1229,8 @@ over "{N}"
 {joint("right_finger_joint").rstrip()}
         }}
     }}
+
+{tip_mass_variants(TIP_SHIFT, com_only=True)}
 }}
 ''')
     s100_cols = lambda block, engine: "\n".join(engine(f"{l}/{S100_MESH}", block) for l, _ in S100_LINKS)
@@ -1466,7 +1471,7 @@ def gen_root(meta):
             string qcode = "{QCODE}"
             int rigid_body_count = {meta["bodies"]}
             float3 asset_extents = ({meta["ext"][0]:.4f}, {meta["ext"][1]:.4f}, {meta["ext"][2]:.4f})
-            float mass = {meta["mass"]:.4f}
+            float mass = {meta["mass"]:.6f}
         }}
     }}
     defaultPrim = "{N}"
