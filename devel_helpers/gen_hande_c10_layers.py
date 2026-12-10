@@ -598,7 +598,10 @@ def Xform "{N}"
 
 
 COLLIDER_APIS = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexHullCollisionAPI"]
-GRIP_FRICTION = 1.0  # fingertip pad friction (static = dynamic), PhysX and Newton; PhysX combine mode "max", see gen_physx_common
+# Fingertip pad friction (static = dynamic), PhysX and Newton; PhysX combine mode "max", see gen_physx_common. Bare
+# stainless tips: below tan 30 deg (0.58), so an object off the axis slides to the centre between the three pads instead
+# of wedging between the first two to touch it, if its own friction is below that too (PhysX combines with `max`).
+GRIP_FRICTION = 0.5
 
 
 def _usd_list(names):

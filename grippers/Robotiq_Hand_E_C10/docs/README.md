@@ -65,7 +65,10 @@ to 32.1 mm from the axis); the datasheet's 40 mm of diameter stroke would give 2
   tip's volume: its fine ridges are filled by any hull. Each extender has its exact convex hull (64 vertices, +21% over its 7.24 cm3 part;
   CoACD pieces were looser, +39 to +42%, and stood 0.46 mm proud of the pad face). The pad itself is the lowest 9 mm of the tip (z 114 to 123 mm); the
   tip steps back above it.
-- **Pad friction.** 1.0, static and dynamic, with combine mode `max` on PhysX, as on the Hand-E.
+- **Pad friction.** 0.5, static and dynamic, with combine mode `max` on PhysX: bare stainless tips, and below tan 30° (0.58),
+  so an object off the axis slides to the centre between the three pads, if its own friction is below that too (PhysX
+  combines with `max`). At a higher friction it wedges between the first two pads to touch it, and the third pushes with
+  nothing.
 - **Grip frame** (`grip_frame`, the FET028 gripper site): on the axis, at z 0.1343 m, the middle of the tips' length. This
   is provisional, as the pads are not marked in the CAD. `forward` is `Z`; the grip line is the width of finger 1's pad
   (along `Y`), so the closure, forward x grip line, is toward the axis along `-X`. The other two fingers close at 120 and
