@@ -11,9 +11,9 @@ hold that follows, and after reopening, check:
 1. position: the driven joint stalled short of its target, at rest (position drift), and
    the two followers track it (symmetric close);
 2. contact: all three fingertips touch the puck, penetrating it by at most the tip's TIP_LIMITS (about 1 mm);
-3. force: at least two fingertips (all three when none is wedged, see TIP_LIMITS) push on the
-   puck with at least MIN_FORCE (and below a sanity cap), and when all three push each carries
-   at least MIN_SHARE of the mean pad force. The normal forces are NOT
+3. force: all three fingertips push on the puck with at least MIN_SHARE of the mean pad force
+   (and below a sanity cap): the pads' friction is below tan 30 deg, so the puck slides to the
+   centre rather than wedging between the first two pads to touch it. The normal forces are NOT
    required to be equal: with three pads and friction the grasp is statically indeterminate,
    so the pads' friction can carry part of the difference (the two-pad cube test balances
    them because there the friction cannot). What shows the grasp is sound is that the puck
@@ -57,20 +57,16 @@ HOLD_FRAMES = 60  # 1 s at 60 Hz after the close ramp
 SAMPLE_FRAMES = 20  # the last frames of the hold are sampled
 CONTACT_PRESENT = 0.9  # fraction of sampled frames a pad must be in contact
 
-# Per tip: (penetration cap, pads that must push, extra links allowed to touch).
-# With three pads and friction the grasp is statically indeterminate, and the puck can wedge between two pads by friction
-# while the third stays 0.1 mm clear and pushes with nothing (PhysX, the 10 mm pin or the extender): two pushing pads are
-# required, and every pad's share only when all three push. The extender's pad is a 3 mm wide nose, not a 12 mm face: the
+# Per tip: (penetration cap, extra links allowed to touch). The extender's pad is a 3 mm wide nose, not a 12 mm face: the
 # same squeeze presses it deeper into Newton's soft contact (1.44 mm at 158 N on each nose, against about 1.0 mm for the
 # stepped tip, which is allowed 1.2 mm), and a nose that sinks 1.4 mm also brings the finger stub behind it into touch.
 TIP_LIMITS = {
-    "Stepped": (1.2e-3, 2, ()),
-    "Extender": (2.0e-3, 2, ("finger_1", "finger_2", "finger_3")),
+    "Stepped": (1.2e-3, ()),
+    "Extender": (2.0e-3, ("finger_1", "finger_2", "finger_3")),
 }
 DRIVE_CAP = 525.0  # N: the driven joint's cap, three times the datasheet's 175 N per finger (the three fingers share it)
 DRIVE_STIFFNESS = 100000.0  # N/m, as authored in the payloads: the drive pushes with stiffness x the remaining stroke
 FORCE_TOL = 0.20  # the mean pad force is within this fraction of the drive's
-MIN_FORCE = 1.0  # N per fingertip
 MAX_FORCE = 1000.0  # N per fingertip; sanity cap until measured bounds are set
 MIN_SHARE = 0.4  # every pad carries at least this fraction of the mean pad force
 CENTRE_TOL = 1.0e-3  # m, the puck's axis ends up this close to the gripper axis
@@ -158,16 +154,13 @@ def test_c10_grasps_puck(simulation_app, view, gripper: str, physics: str, tip: 
     assert drift < REST_DRIFT, f"driven joint not at rest: moved {drift * 1e3:.3f} mm over the sampled frames"
     for name, dof in zip(FOLLOWERS, followers):
         assert abs(q[dof] - q[driven]) < FOLLOW_TOL, f"{name}={q[dof] * 1e3:.2f} mm does not follow {DRIVEN}={q[driven] * 1e3:.2f} mm"
-    max_penetration, pushing_pads, extra_touching = TIP_LIMITS[tip]
+    max_penetration, extra_touching = TIP_LIMITS[tip]
     for p in PADS:
         assert present[p] >= CONTACT_PRESENT, f"{p} touches the puck in only {present[p]:.0%} of the sampled frames"
         assert penetration[p] <= max_penetration, f"{p} penetrates the puck by {penetration[p] * 1e3:.2f} mm"
         assert force[p] <= MAX_FORCE, f"{p} pushes with {force[p]:.1f} N, over {MAX_FORCE} N: {force}"
-    pushing = [p for p in PADS if force[p] >= MIN_FORCE]
-    assert len(pushing) >= pushing_pads, f"only {pushing} push with at least {MIN_FORCE} N, expected {pushing_pads} pads: {force}"
-    if len(pushing) == len(PADS):
-        for p in PADS:
-            assert force[p] >= MIN_SHARE * mean_force, f"{p} carries only {force[p]:.1f} N of a mean {mean_force:.1f} N: {force}"
+    for p in PADS:
+        assert force[p] >= MIN_SHARE * mean_force, f"{p} carries only {force[p]:.1f} N of a mean {mean_force:.1f} N: {force}"
     drive_force = min(DRIVE_CAP, DRIVE_STIFFNESS * (TARGET - q[driven]))  # the driven joint's push, shared by three pads
     assert abs(mean_force - drive_force / 3) <= FORCE_TOL * drive_force / 3, (
         f"the pads push with a mean of {mean_force:.1f} N, expected a third of the drive's {drive_force:.0f} N "
