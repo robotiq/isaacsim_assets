@@ -39,7 +39,7 @@ HOLD_FRAMES = 60
 SAMPLE_FRAMES = 20
 PHYSX_HZ = 1000  # as the fixed-cube test
 BOX_MASS = 0.1  # kg, the free box (zero gravity: it only sets the box's inertia)
-EFFORTS = (5.0, 20.0)  # finger_joint max effort for the weak / strong grip (stock: 26 parallel grip, 16.5 compliant, 15-25 Newton)
+EFFORTS = (5.0, 20.0)  # finger_joint max effort for the weak / strong grip (stock: 26 / 24 parallel grip on the 2F-85 / 2F-140, 16.5 compliant, 15-25 Newton)
 
 
 def tactile_preset(gripper: str) -> str:
