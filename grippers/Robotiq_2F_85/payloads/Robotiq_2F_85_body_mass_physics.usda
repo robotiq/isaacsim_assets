@@ -1,16 +1,19 @@
 #usda 1.0
-# Single source of truth for the base_link + outer-knuckle rigid-body mass.
+# Shared rigid-body mass for the seven 2F-85 body links (the fingertips are in
+# ./Robotiq_2F_85_fingertip_physics.usda).
 #
-# These three bodies carry their colliders in the shared invisible /Meshes scope
-# (not as rigid-body children), so PhysX cannot auto-compute their mass — it must
-# be authored explicitly. The mass + centre-of-mass are identical across every
-# physics variant, so they live here and are `subLayers`-referenced by the
-# parallel-grip, compliant, and Newton payloads (same pattern as the shared
-# fingertip bodies). Variant-specific bits — e.g. the deliberately different
-# diagonal inertia in the Newton solver — are overridden per variant on top of
-# this layer. Mass + CoM come from the gripper's CAD; the diagonal inertia here
-# is the PhysX value (base_link is a fixed base, so its inertia is inert; the
-# outer knuckles get a small tensor on the order of the sibling knuckles).
+# The body links carry their colliders in the shared invisible /Meshes scope (not as
+# rigid-body children), so PhysX cannot auto-compute their mass: it is authored here.
+# Mass, centre of mass and inertia are the same for every physics variant, so they live
+# here once and are `subLayers`-referenced by the parallel-grip, compliant and Newton
+# payloads. The Newton variants override the inertia on top of this layer (see
+# ../newton/README.md).
+#
+# Mass, centre of mass and inertia of every body come from the gripper's CAD assembly
+# without its coupling (the coupling is not modelled; the product sheet's weight includes
+# it). Each link's parts are summed and moved to the open pose of the link frames, which
+# are the world/identity frame here. base_link holds the housing, motor, transmission and
+# electronics.
 (
     defaultPrim = "Robotiq_2F_85"
     metersPerUnit = 1
@@ -25,30 +28,90 @@ over "Robotiq_2F_85"
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (0, 0, 0.035508)
-            float3 physics:diagonalInertia = (0.001, 0.001, 0.001)
-            float physics:mass = 0.77744
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            point3f physics:centerOfMass = (0.000258769, 7.29403e-05, 0.0320993)
+            float3 physics:diagonalInertia = (0.000283044, 0.00039362, 0.000472001)
+            float physics:mass = 0.477235
+            quatf physics:principalAxes = (0.701617, 0.00328328, -0.71254, -0.00313293)
         }
 
         over "left_outer_knuckle" (
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (0, -0.048356, 0.056017)
-            float3 physics:diagonalInertia = (0.00001, 0.000008, 0.000004)
-            float physics:mass = 0.02
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            point3f physics:centerOfMass = (0, -0.0366866, 0.0539303)
+            float3 physics:diagonalInertia = (1.11118e-06, 1.27671e-05, 1.30205e-05)
+            float physics:mass = 0.0481582
+            quatf physics:principalAxes = (0.492377, 0.507508, 0.492377, 0.507508)
         }
 
         over "right_outer_knuckle" (
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (0, 0.048356, 0.056017)
-            float3 physics:diagonalInertia = (0.00001, 0.000008, 0.000004)
-            float physics:mass = 0.02
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            point3f physics:centerOfMass = (0, 0.0366866, 0.0539303)
+            float3 physics:diagonalInertia = (1.11118e-06, 1.27671e-05, 1.30205e-05)
+            float physics:mass = 0.0481582
+            quatf physics:principalAxes = (0.507508, 0.492377, -0.507508, -0.492377)
+        }
+
+        over "left_outer_finger" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0, -0.0657606, 0.0678771)
+            float3 physics:diagonalInertia = (4.25173e-06, 1.10663e-05, 1.33807e-05)
+            float physics:mass = 0.0403934
+            quatf physics:principalAxes = (0.430564, 0.560905, 0.560905, -0.430564)
+        }
+
+        over "right_outer_finger" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0, 0.0657606, 0.0678771)
+            float3 physics:diagonalInertia = (4.25173e-06, 1.10663e-05, 1.33807e-05)
+            float physics:mass = 0.0403934
+            quatf physics:principalAxes = (0.560905, 0.430564, 0.430564, -0.560905)
+        }
+
+        over "left_inner_knuckle" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0, -0.0321616, 0.0833618)
+            float3 physics:diagonalInertia = (4.36518e-06, 7.36147e-06, 1.10754e-05)
+            float physics:mass = 0.026517
+            quatf physics:principalAxes = (0.644362, -0.291201, -0.291201, -0.644362)
+        }
+
+        over "right_inner_knuckle" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0, 0.0321616, 0.0833618)
+            float3 physics:diagonalInertia = (4.36518e-06, 7.36147e-06, 1.10754e-05)
+            float physics:mass = 0.026517
+            quatf physics:principalAxes = (0.644362, 0.291201, 0.291201, -0.644362)
+        }
+
+        over "left_inner_finger" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (3.46935e-07, -0.0587796, 0.103242)
+            float3 physics:diagonalInertia = (1.44297e-06, 2.36814e-06, 2.65067e-06)
+            float physics:mass = 0.02541
+            quatf physics:principalAxes = (0.190253, -0.681573, 0.679089, 0.195191)
+        }
+
+        over "right_inner_finger" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-3.46935e-07, 0.0587796, 0.103242)
+            float3 physics:diagonalInertia = (1.44297e-06, 2.36814e-06, 2.65067e-06)
+            float physics:mass = 0.02541
+            quatf physics:principalAxes = (0.679089, -0.195191, 0.190253, 0.681573)
         }
     }
 }

@@ -22,7 +22,7 @@
             string qcode = "Q1340324"
             int rigid_body_count = 11
             float3 asset_extents = (0.075, 0.15448, 0.15178)
-            float mass = 1.028922
+            float mass = 0.7929
         }
         dictionary cameraSettings = {
             dictionary Front = {
@@ -224,29 +224,6 @@ def Xform "Robotiq_2F_85" (
             }
             prepend variantSets = "SensorSim"
         ) {
-            over "Robotiq_2F_85"
-            {
-                over "left_fingertip" (
-                    prepend apiSchemas = ["PhysicsMassAPI"]
-                )
-                {
-                    point3f physics:centerOfMass = (0.00001, -0.047188, 0.1277)
-                    float3 physics:diagonalInertia = (0.00000205752, 0.00000572612, 0.00000656267)
-                    float physics:mass = 0.02879
-                    quatf physics:principalAxes = (0.54065704, 0.45573014, -0.45573014, 0.54065704)
-                }
-
-                over "right_fingertip" (
-                    prepend apiSchemas = ["PhysicsMassAPI"]
-                )
-                {
-                    point3f physics:centerOfMass = (-0.00001, 0.047188, 0.1277)
-                    float3 physics:diagonalInertia = (0.00000205752, 0.00000572612, 0.00000656267)
-                    float physics:mass = 0.02879
-                    quatf physics:principalAxes = (0.54065704, -0.45573014, 0.45573014, 0.54065704)
-                }
-            }
-
             variantSet "SensorSim" = {
                 "None" {
                 }
