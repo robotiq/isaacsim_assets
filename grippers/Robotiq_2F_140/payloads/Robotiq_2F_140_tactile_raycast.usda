@@ -17,7 +17,7 @@ over "Robotiq_2F_140"
             over "GripMaterial"
             {
                 float physxMaterial:compliantContactStiffness = 20000.0
-                float physxMaterial:compliantContactDamping = 120.0
+                float physxMaterial:compliantContactDamping = 20.0
                 bool physxMaterial:compliantContactAccelerationSpring = 0
             }
         }
