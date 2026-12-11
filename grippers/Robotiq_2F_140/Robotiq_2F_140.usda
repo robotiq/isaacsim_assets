@@ -21,7 +21,7 @@
             string usd_date_generated = "2026-09-30"
             string qcode = "Q1340324"
             int rigid_body_count = 11
-            float3 asset_extents = (0.075, 0.20696, 0.21335)
+            float3 asset_extents = (0.075, 0.20696, 0.2131)
             float mass = 0.891474
         }
         dictionary cameraSettings = {
@@ -153,8 +153,6 @@ def Xform "Robotiq_2F_140" (
             doc = "Namespace of the prim in Isaac Sim"
         )
     }
-    # The Silicone / V-Groove / Tactile_TSF140 fingertip tip placements still need
-    # live validation; the default is the stock Flat-Overmolded fingertip.
     variantSet "Physics" = {
         "None" (
             customData = {

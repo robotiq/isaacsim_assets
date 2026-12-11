@@ -5,11 +5,11 @@ fixed to (z along the finger, the jaws close along y). The numbers are the ``MOU
 which places the taxel markers in each gripper's USD (tests/unit/test_tactile_taxels.py checks they agree):
 
 - ``ROBOTIQ_2F_85``: ``Fingertip=Tactile_TSF85``. Sensing area centred at x = 0, z = 132.4 mm; the marker centres at |y| = 41.6 mm.
-- ``ROBOTIQ_2F_140``: ``Fingertip=Tactile_TSF140``, the same sensor further out on the 2F-140's finger: centred at x = -0.17 mm,
-  z = 187.5 mm, marker centres at |y| = 70.1 mm (the collider face is at 68.1 mm, the markers 2 mm behind it).
+- ``ROBOTIQ_2F_140``: ``Fingertip=Tactile_TSF140``, the same sensor further out on the 2F-140's finger: centred at x = 0,
+  z = 187.8 mm, marker centres at |y| = 69.9 mm (the collider face is at 67.9 mm, the markers 2 mm behind it).
 """
 
 from .tsf import FingertipMounts
 
 ROBOTIQ_2F_85 = FingertipMounts.from_sensing_area(center_x=0.0, center_z=0.1324, pad_y=0.0416)
-ROBOTIQ_2F_140 = FingertipMounts.from_sensing_area(center_x=-0.00017, center_z=0.18751, pad_y=0.06807 + 0.002)
+ROBOTIQ_2F_140 = FingertipMounts.from_sensing_area(center_x=0.0, center_z=0.1878, pad_y=0.06786 + 0.002)

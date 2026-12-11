@@ -112,7 +112,7 @@ over "Robotiq_2F_140" (
                     prepend apiSchemas = ["PhysicsMassAPI"]
                 )
                 {
-                    point3f physics:centerOfMass = (-0.000155, -0.073208, 0.165242)
+                    point3f physics:centerOfMass = (1.7e-05, -0.072997, 0.16553)
                     float3 physics:diagonalInertia = (4.40103e-06, 1.85594e-05, 2.08042e-05)
                     float physics:mass = 0.04948
                     quatf physics:principalAxes = (0.517261, 0.48283, 0.483133, -0.515654)
@@ -122,10 +122,10 @@ over "Robotiq_2F_140" (
                     prepend apiSchemas = ["PhysicsMassAPI"]
                 )
                 {
-                    point3f physics:centerOfMass = (-0.000155, 0.073208, 0.165242)
+                    point3f physics:centerOfMass = (-1.7e-05, 0.072997, 0.16553)
                     float3 physics:diagonalInertia = (4.40103e-06, 1.85594e-05, 2.08042e-05)
                     float physics:mass = 0.04948
-                    quatf physics:principalAxes = (0.48283, 0.517261, 0.515654, -0.483133)
+                    quatf physics:principalAxes = (0.515654, -0.483133, 0.48283, 0.517261)
                 }
             }
         }
