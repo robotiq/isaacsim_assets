@@ -59,7 +59,9 @@ PAD_STIFFNESS = 1.289 / 3.0
 # PhysX's compliant contact is a linear spring per contact point; 20 kN/m per point gives
 # ~85 kN/m on a 12 x 16.5 mm box face, which is PAD_STIFFNESS * face area.
 PAD_COMPLIANT_STIFFNESS = 20000.0  # N/m per contact point
-PAD_COMPLIANT_DAMPING = 120.0  # N*s/m, same damping ratio as the stiffness it scales with
+# Light enough that the held pad force is the spring's: with more damping the TSF fingertip (29 to 49 g)
+# settles deeper than its force, and the depth map reads well above the contact force.
+PAD_COMPLIANT_DAMPING = 20.0  # N*s/m per contact point
 
 # Eq. 1 of Shang et al., arXiv 2610.10510 (identified for their pad); sigma in mm, (columns, rows).
 ER_SIGMA_MM = (1.5, 1.25)

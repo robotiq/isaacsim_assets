@@ -22,7 +22,7 @@
             string qcode = "Q1340324"
             int rigid_body_count = 11
             float3 asset_extents = (0.075, 0.20696, 0.21335)
-            float mass = 0.71487
+            float mass = 0.891474
         }
         dictionary cameraSettings = {
             dictionary Front = {

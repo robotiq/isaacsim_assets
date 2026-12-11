@@ -42,10 +42,10 @@ removed. The last version that still has it is the git tag `last-isaac-6.0-suppo
 
 ## Intentional `diagonalInertia = (0.001, 0.001, 0.001)`
 
-Every gripper link's `physics:diagonalInertia` is `(0.001, 0.001, 0.001)` —
+Every moving finger-chain link's (outer_knuckle, outer_finger, inner_knuckle, inner_finger) `physics:diagonalInertia` is `(0.001, 0.001, 0.001)` —
 ~100× the physical value, and **intentional, not a placeholder**. The extra
 rotational inertia stabilizes the soft Newton loop-closure equalities so the weak
 parallel-grip spring holds; with physically-small inertias the linkage goes
 floppy and the fingertips sag ~20° out of parallel. Treat it like the
 `mjc:armature`/`damping` tuning — do **not** replace it with CAD inertias without
-re-tuning the loop-closure `solref` (or adding passive-joint armature).
+re-tuning the loop-closure `solref` (or adding passive-joint armature). `base_link` and the fingertips keep their CAD inertia.

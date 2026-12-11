@@ -2,17 +2,19 @@
 (
     # Engine-neutral fingertip physics for the 2F-85 (UsdPhysics only, no Physx*/Newton*):
     # the screwed-on fingertip rigid bodies, their PhysicsFixedJoints (welded to
-    # inner_finger, rigid like a screw) and the Standard-pad mass/inertia. Sublayered by
+    # inner_finger, rigid like a screw) and their mass properties. Sublayered by
     # every Physics variant (PhysX and Newton alike), so it lives here once. Link frames
     # coincide with inner_finger (identity), so the joint anchors are at the origin. The
     # PhysX tip colliders live in Robotiq_2F_85_physx_common_physics.usda.
     #
-    # Mass/inertia for the Standard pad are authored here (not in the "Fingertip"
-    # variantSet) so they are reachable on the configuration/ integration path,
-    # which sublayers this payload + base.usda but never Robotiq_2F_85.usda.
-    # The "Tactile_TSF85" Fingertip variant overrides them with the sensor-case
-    # values. This layer is only sublayered by Physics variants, so it never composes
-    # under Physics = "None", which stays pure kinematic geometry.
+    # The tip's mass properties, per "Fingertip" variant:
+    # - Standard: the overmolded pad part of the gripper's CAD, with the overmold at 1200 kg/m3 (the CAD
+    #   gives it the aluminium insert's density);
+    # - Tactile_TSF85: 28.79 g per TSF-85, with its (non-removable) cable; CoM and inertia from the sensor
+    #   case mesh at uniform density. The USB hub and cable clamps are not modelled: they mount on either
+    #   side of the gripper.
+    # This layer is only sublayered by Physics variants, so it never composes under Physics = "None",
+    # which stays pure kinematic geometry.
     defaultPrim = "Robotiq_2F_85"
     metersPerUnit = 1
     subLayers = [
@@ -21,8 +23,67 @@
     upAxis = "Z"
 )
 
-over "Robotiq_2F_85"
+over "Robotiq_2F_85" (
+    variants = {
+        string Fingertip = "Standard"
+    }
+    prepend variantSets = ["Fingertip"]
+)
 {
+    # Each tip's mass properties are authored in its variant: a local opinion would beat the variant one.
+    # The default selection here serves the configuration path, which never composes the root layer;
+    # the root layer's selection is stronger.
+    variantSet "Fingertip" = {
+        "Standard" {
+            over "Robotiq_2F_85"
+            {
+                over "left_fingertip" (
+                    prepend apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    point3f physics:centerOfMass = (1.22256e-09, -0.0496268, 0.125819)
+                    float3 physics:diagonalInertia = (8.3394e-07, 2.43102e-06, 2.74756e-06)
+                    float physics:mass = 0.0173541
+                    quatf physics:principalAxes = (0.550559, 0.443717, -0.443716, 0.55056)
+                }
+
+                over "right_fingertip" (
+                    prepend apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    point3f physics:centerOfMass = (-1.22256e-09, 0.0496268, 0.125819)
+                    float3 physics:diagonalInertia = (8.3394e-07, 2.43102e-06, 2.74756e-06)
+                    float physics:mass = 0.0173541
+                    quatf physics:principalAxes = (0.550559, -0.443717, 0.443716, 0.55056)
+                }
+            }
+        }
+        "Tactile_TSF85" {
+            over "Robotiq_2F_85"
+            {
+                over "left_fingertip" (
+                    prepend apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    point3f physics:centerOfMass = (3.2e-05, -0.048145, 0.126036)
+                    float3 physics:diagonalInertia = (2.31474e-06, 6.2436e-06, 7.08061e-06)
+                    float physics:mass = 0.02879
+                    quatf physics:principalAxes = (0.450562, -0.546669, 0.540683, 0.453662)
+                }
+
+                over "right_fingertip" (
+                    prepend apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    point3f physics:centerOfMass = (-3.2e-05, 0.048145, 0.126036)
+                    float3 physics:diagonalInertia = (2.31474e-06, 6.2436e-06, 7.08061e-06)
+                    float physics:mass = 0.02879
+                    quatf physics:principalAxes = (0.450562, 0.546669, -0.540683, 0.453662)
+                }
+            }
+        }
+    }
+
     over "Robotiq_2F_85"
     {
         over "left_fingertip" (
@@ -30,13 +91,6 @@ over "Robotiq_2F_85"
             kind = "group"
         )
         {
-            # Standard pad mass/inertia (default); overridden with the sensor-case
-            # values by the "Tactile_TSF85" Fingertip variant in the edit layer.
-            point3f physics:centerOfMass = (0, -0.05063447, 0.12616345)
-            float3 physics:diagonalInertia = (0.0000013906384, 0.0000033053761, 0.0000037298817)
-            float physics:mass = 0.02598171
-            quatf physics:principalAxes = (0.550085, -0.4443045, -0.4443045, 0.550085)
-
             def PhysicsFixedJoint "FixedJoint"
             {
                 rel physics:body0 = </Robotiq_2F_85/Robotiq_2F_85/left_inner_finger>
@@ -55,11 +109,6 @@ over "Robotiq_2F_85"
             kind = "group"
         )
         {
-            point3f physics:centerOfMass = (0, 0.05063447, 0.12616345)
-            float3 physics:diagonalInertia = (0.0000013906384, 0.0000033053761, 0.0000037298817)
-            float physics:mass = 0.02598171
-            quatf physics:principalAxes = (0.550085, 0.4443045, 0.4443045, 0.550085)
-
             def PhysicsFixedJoint "FixedJoint"
             {
                 rel physics:body0 = </Robotiq_2F_85/Robotiq_2F_85/right_inner_finger>

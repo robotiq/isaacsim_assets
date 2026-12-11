@@ -21,12 +21,9 @@ Every link's MASS + CoM (and its RigidBody/Mass APIs) comes from
 here (the Newton variant payloads sublayer them). This layer is Newton-pure: only UsdPhysics +
 Newton* schemas, no Physx*/Mjc* (RV.011); the Mjc tuning lives in the newton_fourbar layer.
 
-Mass provenance (2F-140): there is no standalone Newton 2F-140 model to port from (the
-2F-85's Newton masses came from one, which is why the 2F-85 re-authors them), so the
-2F-140 Newton variants simply inherit the real mass + CoM from the shared mass layer,
-with the 2F-85's intentional isotropic (0.001)^3 diagonal inertia + identity principal
-axes (solver-stability tuning for the soft loop-closure equalities -- see ../newton/README.md).
-Fingertips use the 2F-140 Flat-Overmolded pad values (from the shared fingertip layer).
+The Newton variants keep the CAD mass + CoM of the shared mass layer and override only the
+inertia with the isotropic (0.001)^3 diagonal (solver-stability
+tuning for the soft loop-closure equalities -- see ../newton/README.md).
 """
     metersPerUnit = 1
     upAxis = "Z"
