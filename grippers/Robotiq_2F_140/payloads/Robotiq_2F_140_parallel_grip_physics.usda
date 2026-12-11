@@ -6,9 +6,10 @@
     # (sublayered below); this layer OVERLAYS only the PhysX engine physics --
     # the finger_joint driver + armature and the mimic coupling that ties the
     # passive joints to it -- suppresses the compliant five-bar's unused revolutes
-    # (active=false), and welds outer_knuckle<->outer_finger rigid. Drive gains,
-    # mimic axes (rotZ/rotX) and gearings are the 85's; only the joint positions
-    # (in the kinematics layer) and the driven range are the 2F-140's.
+    # (active=false), and welds outer_knuckle<->outer_finger rigid. The drive's
+    # stiffness and damping, the mimic axes (rotZ/rotX) and the gearings are the
+    # 85's; the drive's maxForce, the joint positions (in the kinematics layer)
+    # and the driven range are the 2F-140's.
     defaultPrim = "Robotiq_2F_140"
     metersPerUnit = 1
     upAxis = "Z"
@@ -42,7 +43,8 @@ def Xform "Robotiq_2F_140" (
             )
             {
                 float drive:angular:physics:damping = 0.0002
-                float drive:angular:physics:maxForce = 26
+                # Tuned so the pads push the manual's maximum grip force, 125 N, on average over the stroke.
+                float drive:angular:physics:maxForce = 24
                 float drive:angular:physics:stiffness = 3
                 float drive:angular:physics:targetPosition = 0
                 float drive:angular:physics:targetVelocity = 0

@@ -10,7 +10,8 @@ after reopening, check:
    the follower joint tracks it (symmetric close);
 2. contact: both fingertips touch the cube, penetrating it by at most 1 mm;
 3. force: each fingertip pushes on the cube with at least MIN_FORCE (and below
-   a sanity cap), and the two forces balance within BALANCE_TOL;
+   a sanity cap), and the two forces balance within BALANCE_TOL; where the variant is tuned to
+   the manual's maximum grip force (GRIP_FORCE), the mean pad force is that within its tolerance;
 4. only the fingertips touch the cube, no other gripper link;
 5. the pads stay parallel to their open orientation (every variant);
 6. release: after reopening, no link touches the cube and the joint is open.
@@ -41,6 +42,17 @@ MAX_PENETRATION = 1.0e-3  # m
 MIN_FORCE = 1.0  # N per fingertip
 MAX_FORCE = 1000.0  # N per fingertip; sanity cap until measured bounds are set
 BALANCE_TOL = 0.20  # |F_left - F_right| / mean
+# (N per pad, tolerance): the manual's maximum grip force, for the variants tuned to it (the full-close command applies
+# the drive's maxForce), and the fraction the mean pad force may differ by. 5 % holds a drive's maxForce to within a
+# newton-metre; the 2F-140's PhysX compliant pads push about 10 % less than the others. The 2F-85's 235 N holds only on
+# its PhysX parallel grip.
+GRIP_FORCE = {
+    ("Robotiq_2F_85", "Physx_parallel_grip"): (235.0, 0.05),
+    ("Robotiq_2F_140", "Physx_parallel_grip"): (125.0, 0.05),
+    ("Robotiq_2F_140", "Physx_compliant"): (125.0, 0.15),
+    ("Robotiq_2F_140", "Newton_parallel_grip"): (125.0, 0.05),
+    ("Robotiq_2F_140", "Newton_compliant"): (125.0, 0.05),
+}
 # The compliant variants grip softly and do not lift the cube off its holder, so the
 # holder's friction takes part of the left / right difference (HOLDER_FRICTION lowers it
 # on PhysX): they get a looser balance limit.
@@ -174,6 +186,10 @@ def test_gripper_grasps_cube(simulation_app, view, gripper: str, physics: str) -
     mean = (force[L] + force[R]) / 2.0
     balance_tol = BALANCE_TOL_COMPLIANT if physics.endswith("compliant") else BALANCE_TOL
     assert abs(force[L] - force[R]) <= balance_tol * mean, f"unbalanced grip: L {force[L]:.1f} N vs R {force[R]:.1f} N"
+    if (gripper, physics) in GRIP_FORCE:
+        grip, tol = GRIP_FORCE[(gripper, physics)]
+        assert abs(mean - grip) <= tol * grip, (
+            f"the pads push {mean:.1f} N on average, the manual's maximum grip force is {grip:.0f} N +/- {tol:.0%}")
     # 4. only the fingertips
     assert not others, f"links other than the fingertips touch the cube: {sorted(others)}"
     # 5. pads parallel
