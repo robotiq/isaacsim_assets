@@ -1,10 +1,10 @@
 {
   "version": 1,
   "scope": "Robotiq_2F_140",
-  "input_hash": "cce19e120d041f58e06bcfb352c119cce72f1e1baaf0cc609de5901c39fc188d",
-  "commit": "3e9ba2910a3efe0e5530ef31faec0bbeac4e1a7e",
+  "input_hash": "7212af9545b55e1187a28a339684991d4b74b0e20a444b62fe7a3f8678706f7d",
+  "commit": "58a480c86fce2bdd614095e67559afa79f5feafa",
   "author": "e.barnett@robotiq.com",
-  "date": "2026-12-11T07:46:34Z",
+  "date": "2026-12-11T08:08:55Z",
   "environment": {
     "isaac_sim": "6.2.0-rc.14+release.52805.02189a84.gl",
     "gpu": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 580.196.07",
