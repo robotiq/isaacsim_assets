@@ -33,7 +33,7 @@ def Xform "Robotiq_Hand_E_C10" (
             quatf physics:localRot1 = (1, 0, 0, 0)
         }
 
-        # Fingertip pad friction (PhysX): static = dynamic 1; combine mode "max" so it holds
+        # Fingertip pad friction (PhysX): static = dynamic 0.5; combine mode "max" so it holds
         # against any object whose own material is softer (the default "average" would drag it down).
         # Bound to every tip collider below. The Newton variants author their own pad material.
         def Scope "Physics"
@@ -42,8 +42,8 @@ def Xform "Robotiq_Hand_E_C10" (
                 prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]
             )
             {
-                float physics:dynamicFriction = 1
-                float physics:staticFriction = 1
+                float physics:dynamicFriction = 0.5
+                float physics:staticFriction = 0.5
                 float physics:restitution = 0
                 token physxMaterial:frictionCombineMode = "max"
             }

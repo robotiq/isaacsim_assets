@@ -17,7 +17,7 @@ Generated (all under grippers/Robotiq_Hand_E_C10/):
 Not generated: `parts/` (baked from the CAD by gen_hande_c10_parts.py and gen_hande_c10_fingertip_colliders.py) and
 `materials/` (a copy of the shared library).
 
-Usage (needs the `pxr` USD python bindings, e.g. `usd-core`, and `numpy`):
+Usage (needs the `pxr` USD python bindings (e.g. `usd-core`), `numpy`, `scipy` and `trimesh`):
     python3 devel_helpers/gen_hande_c10_layers.py
 """
 import math
@@ -25,6 +25,8 @@ import os
 
 import numpy as np
 from pxr import Usd, UsdGeom, UsdPhysics
+
+import mass_props as mp
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "grippers", "Robotiq_Hand_E_C10")
 N = "Robotiq_Hand_E_C10"
@@ -49,7 +51,6 @@ BODY_LINKS = ["base_link"] + [f"finger_{k}" for k in FINGERS]  # links that carr
 STROKE = 0.0192  # m, travel of each finger, from the CAD's open and closed assemblies (51.3 -> 32.1 mm from the axis)
 FORCE_PER_FINGER = 175.0  # N, datasheet maximum grip force per finger
 FINGER_SPEED = 0.0535  # m/s per finger: half the datasheet's 107 mm/s closing speed, read as the diameter's
-GRIPPER_MASS = 1.7  # kg, datasheet weight
 MAX_PAYLOAD = 10.0  # kg, datasheet payload
 MAX_OPENING = 0.0404  # m, pad-to-pad diameter at full open of the default tip: its inner face is 20.2 mm from the axis
 PAD_WIDTH = 0.015  # m, fingertip pad width (tangential), from the baked tip
@@ -71,8 +72,13 @@ DRIVE_TO_PAD = 3.0
 DRIVE_STIFFNESS = 100000.0  # N/m
 DRIVE_DAMPING = 283.0  # N.s/m
 
-DENSITY_ALU = 2700.0  # kg/m^3, the finger slider and tip (aluminium)
 DENSITY_STEEL = 7850.0  # kg/m^3, the two screws that hold each tip
+# Mass properties from the CAD assembly (gripper alone, no coupling), in the gripper frame. base_link: the sum of every
+# part but the three finger sliders and tips.
+BASE = dict(mass=1.263681, com=(4.5e-05, -0.000152, 0.063283), diag=(0.000998565, 0.00198973, 0.00200752),
+            axes=(0.503242, -0.496058, -0.509183, -0.491331))
+SLIDER_MASS = 0.03204  # kg, a steel finger slider, from the CAD
+TIP_MASS = 0.09048  # kg, a stainless stepped tip, weighed
 
 
 def tip_opening(key):
@@ -101,63 +107,17 @@ def joint_frame(k):
 
 
 # ---------------------------------------------------------------- mass properties from the baked parts
+def _part(name):
+    return os.path.join(ROOT, "parts", f"{N}_{name}.usd")
+
+
 def part_mesh(name):
-    st = Usd.Stage.Open(os.path.join(ROOT, "parts", f"{N}_{name}.usd"))
-    m = UsdGeom.Mesh(st.GetPrimAtPath("/World/mesh_0"))
-    pts = np.array(m.GetPointsAttr().Get(), dtype=float)
-    idx = np.array(m.GetFaceVertexIndicesAttr().Get()).reshape(-1, 3)
-    return pts, idx
+    return mp.part_mesh(_part(name))
 
 
-def mesh_props(name):
-    """Volume (m^3), centre of mass (m) and the inertia tensor about it per unit density (m^5), from the closed mesh."""
-    p, f = part_mesh(name)
-    a, b, c = p[f[:, 0]], p[f[:, 1]], p[f[:, 2]]
-    cross = np.cross(b, c)
-    v6 = np.einsum("ij,ij->i", a, cross)  # 6 x the signed volume of each tetrahedron against the origin
-    vol = v6.sum() / 6.0
-    com = ((a + b + c) * v6[:, None]).sum(0) / (24.0 * vol)
-    # second moments of each tetrahedron (origin, a, b, c): the standard polyhedron formulas
-    s = np.zeros((3, 3))
-    for i in range(3):
-        for j in range(3):
-            xi = np.stack([a[:, i], b[:, i], c[:, i]])
-            xj = np.stack([a[:, j], b[:, j], c[:, j]])
-            s[i, j] = (v6 / 120.0 * ((xi.sum(0) * xj.sum(0)) + (xi * xj).sum(0))).sum()
-    inertia_origin = np.trace(s) * np.eye(3) - s
-    d = com
-    inertia = inertia_origin - vol * (np.dot(d, d) * np.eye(3) - np.outer(d, d))
-    return vol, com, inertia
-
-
-def body(name, density=None, mass=None):
-    """mass (kg), CoM, principal axes and diagonal inertia of a part at the given density (or scaled to `mass`)."""
-    vol, com, inertia = mesh_props(name)
-    m = mass if mass is not None else density * vol
-    rho = m / vol
-    w, vecs = np.linalg.eigh(inertia * rho)
-    if np.linalg.det(vecs) < 0:
-        vecs[:, 2] *= -1
-    return dict(mass=m, com=tuple(com), diag=tuple(w), axes=quat_of(vecs), volume=vol)
-
-
-def quat_of(r):
-    """(w, x, y, z) of a rotation matrix."""
-    t = np.trace(r)
-    if t > 0:
-        s = math.sqrt(t + 1.0) * 2
-        q = ((0.25 * s), (r[2, 1] - r[1, 2]) / s, (r[0, 2] - r[2, 0]) / s, (r[1, 0] - r[0, 1]) / s)
-    else:
-        i = int(np.argmax(np.diag(r)))
-        j, k = (i + 1) % 3, (i + 2) % 3
-        s = math.sqrt(1.0 + r[i, i] - r[j, j] - r[k, k]) * 2
-        qv = [0.0, 0.0, 0.0]
-        qv[i] = 0.25 * s
-        qv[j] = (r[j, i] + r[i, j]) / s
-        qv[k] = (r[k, i] + r[i, k]) / s
-        q = ((r[k, j] - r[j, k]) / s, *qv)
-    n = math.sqrt(sum(v * v for v in q))
-    return tuple(v / n for v in q)
+def body(name, mass):
+    """A baked part's mass properties: its mesh at uniform density, scaled to `mass` (kg)."""
+    return mp.body(_part(name), mass)
 
 
 # The Extender variant keeps the default tip and mounts it on the extender: the tip moves by this translation (m, finger 1's
@@ -176,33 +136,25 @@ def _flip_centre(k):
     return np.array(_rotated_z((FLIP_X, 0.0, 0.0), 120 * (k - 1)))
 
 
-_RZ180 = np.diag([-1.0, -1.0, 1.0])
-
-
 def _flip_translate(k):
-    """The translate that goes with the turn in `translate * rotate`."""
+    """The translate that goes with the turn in `translate * rotate`: the turn moves the centre c to -c."""
     c = _flip_centre(k)
-    return tuple(c - _RZ180 @ c)
+    return (2 * c[0], 2 * c[1], 0.0)
 
 
 def flipped_tip(k):
     """The default tip body k turned 180 degrees about Z: centre of mass moved, principal axes turned, mass and moments unchanged."""
-    d = MASS["tip"][k]
-    c = _flip_centre(k)
-    return dict(d, com=tuple(_RZ180 @ (np.array(d["com"]) - c) + c), axes=quat_of(_RZ180 @ _rot_of(d["axes"])))
+    return mp.turned_z180(MASS["tip"][k], _flip_centre(k))
 
 
 def masses():
-    """Per-link rigid-body properties. The finger slider is the aluminium slider plus two steel screws; the base takes the
-    rest of the datasheet weight (the defeatured CAD has no motor inside, so its mass is spread over the visible solids)."""
-    stub_vol, _, _ = mesh_props("finger_1")
+    """Per-link rigid-body properties. A finger stub is the steel slider plus the two steel screws that hold the tip, a tip
+    is stainless steel: each is its mesh at uniform density. The base comes from the CAD."""
     screws = 2 * 0.3e-6  # m^3: two Y-140410-A, 0.3 cm^3 each, from the CAD
-    stub_mass = (stub_vol - screws) * DENSITY_ALU + screws * DENSITY_STEEL
-    tip_mass = mesh_props("fingertip_stepped_1")[0] * DENSITY_ALU
-    out = {"finger": {k: body(f"finger_{k}", mass=stub_mass) for k in FINGERS},
-           "tip": {k: body(f"fingertip_stepped_{k}", mass=tip_mass) for k in FINGERS}}
-    out["base"] = body("base", mass=GRIPPER_MASS - 3 * (stub_mass + tip_mass))
-    return out
+    stub_mass = SLIDER_MASS + screws * DENSITY_STEEL
+    return {"finger": {k: body(f"finger_{k}", stub_mass) for k in FINGERS},
+            "tip": {k: body(f"fingertip_stepped_{k}", TIP_MASS) for k in FINGERS},
+            "base": dict(BASE)}
 
 
 EXTENDER_MASS = 0.18022 / 3  # kg: the manual's +180.22 g with the three finger extenders (1875.22 g against 1695 g), with their screws
@@ -213,39 +165,10 @@ def tip_on_extender(k):
     mass; the extender takes the manual's mass spread over its CAD volume (the CAD has no screws; the manual's figure has)."""
     tip = MASS["tip"][k]
     shift = np.array(_rotated_z(TIP_ON_EXTENDER, 120 * (k - 1)))
-    ext = body(f"fingertip_extender_{k}", mass=EXTENDER_MASS)
-    parts = [(tip["mass"], np.array(tip["com"]) + shift, tip), (ext["mass"], np.array(ext["com"]), ext)]
-    m = sum(p[0] for p in parts)
-    com = sum(p[0] * p[1] for p in parts) / m
-    inertia = np.zeros((3, 3))
-    for mass, c, d in parts:
-        r = np.array(d["axes"])  # (w, x, y, z) of the principal frame: rebuild the tensor about the part's own CoM
-        rot = _rot_of(r)
-        own = rot @ np.diag(d["diag"]) @ rot.T
-        off = c - com
-        inertia += own + mass * (off @ off * np.eye(3) - np.outer(off, off))
-    w, vecs = np.linalg.eigh(inertia)
-    if np.linalg.det(vecs) < 0:
-        vecs[:, 2] *= -1
-    return dict(mass=m, com=tuple(com), diag=tuple(w), axes=quat_of(vecs))
-
-
-def _rot_of(q):
-    w, x, y, z = q
-    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    return mp.combine([dict(tip, com=tuple(np.array(tip["com"]) + shift)), body(f"fingertip_extender_{k}", EXTENDER_MASS)])
 
 
 MASS = masses()
-
-
-def fmt3(t):
-    return "(%.9g, %.9g, %.9g)" % tuple(t)
-
-
-def fmt4(t):
-    return "(%.9g, %.9g, %.9g, %.9g)" % tuple(t)
 
 
 def w(path, txt):
@@ -527,11 +450,7 @@ def _mass_block(name, d, kind=None, extra="", mass=True, prim_apis=True):
     head = f'''(
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]{k}
         )''' if prim_apis else ""
-    attrs = f'''            point3f physics:centerOfMass = {fmt3(d["com"])}
-            float3 physics:diagonalInertia = {fmt3(d["diag"])}
-            float physics:mass = {d["mass"]:.9g}
-            quatf physics:principalAxes = {fmt4(d["axes"])}
-''' if mass else ""
+    attrs = mp.mass_attrs(d, 12) + "\n" if mass else ""
     return f'''        over "{name}"{" " + head if head else ""}
         {{
 {attrs}{extra}        }}
@@ -546,10 +465,9 @@ def gen_body_mass():
     # (UsdPhysics only), sublayered by the PhysX and Newton variants.
     #
     # Every body link carries its collider in the shared invisible /Meshes scope, so PhysX cannot auto-compute mass:
-    # it is authored explicitly, from the baked CAD meshes. A finger stub (the slider and its two tip screws) is
-    # {stub["mass"] * 1000:.1f} g (aluminium {DENSITY_ALU:.0f} kg/m^3, steel screws {DENSITY_STEEL:.0f} kg/m^3); the base takes the rest of the
-    # datasheet weight ({GRIPPER_MASS} kg). The defeatured CAD has no motor inside, so the base mass is spread over the visible solids and
-    # its real centre of mass is probably deeper. Centre of mass and the principal moments come from the closed meshes.
+    # it is authored explicitly. The base's mass, centre of mass and inertia come from the CAD assembly (gripper alone, no
+    # coupling). A finger stub (the steel slider and its two tip screws) is {stub["mass"] * 1000:.1f} g, its centre of mass and
+    # moments from its closed mesh.
     # GENERATED by devel_helpers/gen_hande_c10_layers.py -- do not edit by hand.
     defaultPrim = "{N}"
     metersPerUnit = 1
@@ -599,7 +517,7 @@ def gen_fingertip_physics():
     # Engine-neutral fingertip physics for the Hand-E C10 (UsdPhysics only): the screwed-on fingertip rigid bodies and
     # their PhysicsFixedJoints (welded to the finger stub, rigid like a screw). Sublayered by every Physics variant.
     #
-    # Mass is {MASS["tip"][1]["mass"] * 1000:.1f} g per tip (aluminium {DENSITY_ALU:.0f} kg/m^3 x CAD volume); centre of mass and moments from the baked mesh.
+    # Mass is {MASS["tip"][1]["mass"] * 1000:.2f} g per stainless tip (weighed); centre of mass and moments from the baked mesh.
     # With the Flipped variant the tip is the same body turned 180 degrees about Z (same mass, moved centre of mass).
     # With the Extender variant the body is the tip moved onto the extender plus the extender ({EXTENDER_MASS * 1000:.1f} g: the manual's +180.2 g for
     # the three extenders with their screws): {tip_on_extender(1)["mass"] * 1000:.1f} g.
@@ -631,7 +549,7 @@ over "{N}" (
 
 def gen_kinematics():
     def joint(k):
-        q = fmt4(joint_frame(k))
+        q = mp.fmt_quat(joint_frame(k))
         return f'''            def PhysicsPrismaticJoint "finger_{k}_joint" (
                 prepend apiSchemas = ["PhysicsJointStateAPI:linear"]
             )
@@ -680,7 +598,10 @@ def Xform "{N}"
 
 
 COLLIDER_APIS = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexHullCollisionAPI"]
-GRIP_FRICTION = 1.0  # fingertip pad friction (static = dynamic), PhysX and Newton; PhysX combine mode "max", see gen_physx_common
+# Fingertip pad friction (static = dynamic), PhysX and Newton; PhysX combine mode "max", see gen_physx_common. Bare
+# stainless tips: below tan 30 deg (0.58), so an object off the axis slides to the centre between the three pads instead
+# of wedging between the first two to touch it, if its own friction is below that too (PhysX combines with `max`).
+GRIP_FRICTION = 0.5
 
 
 def _usd_list(names):
@@ -1244,7 +1165,7 @@ def gen_root(meta):
             string qcode = "{QCODE}"
             int rigid_body_count = {meta["bodies"]}
             float3 asset_extents = ({meta["ext"][0]:.4f}, {meta["ext"][1]:.4f}, {meta["ext"][2]:.4f})
-            float mass = {meta["mass"]:.4f}
+            float mass = {meta["mass"]:.6f}
         }}
     }}
     defaultPrim = "{N}"
