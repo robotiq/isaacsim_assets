@@ -43,7 +43,7 @@ The datasheet values were provided by Robotiq for the Hand-E C10.
 | Stroke (diameter) 40 mm | cross-check of the finger travel: the tip's inner face is 20.2 mm from the axis when open (grip-frame `maxOpening` 0.0404 m) |
 | Grip force 25 to 175 N per finger | the force at each pad: 175 N, so a driven-joint cap of 525 N (the three fingers share the driven joint's force) |
 | Closing speed 14 to 107 mm/s | `physxJoint:maxJointVelocity` 0.0535 m/s: **assumption**, half of 107 mm/s, reading the datasheet figure as the speed at which the diameter closes (each finger moves half of it). If it is a per-finger speed, set `FINGER_SPEED = 0.107` in `devel_helpers/gen_hande_c10_layers.py` and regenerate |
-| Gripper weight 1.7 kg | not used: it includes the coupling, which the asset does not model. The rigid bodies weigh the CAD's parts without the coupling, with the weighed tips: 1.645 kg |
+| Gripper weight 1.7 kg | not used: it includes the coupling, which the asset does not model. The rigid bodies weigh 1.581 kg: a C10 with its stepped tips, without coupling, weighed |
 | Payload 10 kg | `gripper_maxPayload` on the gripper site |
 
 The finger travel, 19.2 mm, is **measured** on Robotiq's open and closed CAD assemblies (the fingers go from 51.3 mm
@@ -51,7 +51,8 @@ to 32.1 mm from the axis); the datasheet's 40 mm of diameter stroke would give 2
 
 ## How it is modelled
 
-- **Masses.** The base's mass, centre of mass and inertia are the sum of the CAD's parts (1263.7 g, gripper alone). A finger
+- **Masses.** The base's centre of mass and inertia are the sum of the CAD's parts (gripper alone). Its mass, 1199.6 g, makes
+  the gripper weigh the weighed 1581.3 g, 64 g below the CAD parts' sum; the inertia is scaled by the same ratio. A finger
   stub (the steel slider plus its two steel tip screws) is 36.8 g and a stainless stepped tip 90.5 g (weighed); their
   centre of mass and principal moments come from the closed meshes.
 - **Drive.** A position drive on `finger_1_joint`, stiffness 100000 N/m and damping 283 N.s/m (the Hand-E's damping ratio),
@@ -83,7 +84,7 @@ to 32.1 mm from the axis); the datasheet's 40 mm of diameter stroke would give 2
   The extender's mass is the manual's +180.22 g for the three extenders with their screws (1875.22 g against 1695 g),
   spread over the CAD volume (the CAD has no screws, so the density comes out at 8.3 g/cm3, above steel's 7.85). The
   centre of mass and the moments are those of the two meshes together. The base mass is unchanged, so the variant weighs
-  1.826 kg.
+  1.761 kg.
 - A measured grip force is not available: the force is the datasheet's maximum.
 
 ## Generated files and tests

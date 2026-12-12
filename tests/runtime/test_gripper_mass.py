@@ -9,7 +9,8 @@ values replace it:
 - TSF-85 sensors at 28.79 g, TSF-140 sensors at a weighed 49.48 g;
 - Hand-E brake at 80 g;
 - Hand-E tips: Std, Flat_Overmolded and Extender weighed, Bin_Picking estimated (no CAD);
-- Hand-E C10: the stepped tip weighed; the extender at the manual's figure.
+- Hand-E C10: the whole gripper with its stepped tips weighed (64 g below the CAD parts' sum), the stepped
+  tip weighed; the extender at the manual's figure.
 
 With the default variants the total must also equal the SimReady metadata ``mass``. Each body's
 mass properties must be physically valid and the left and right bodies alike, and under
@@ -40,7 +41,7 @@ CAD_MASS = {
     ("Robotiq_Hand_E", "Stroke100"): {
         "Std": 1.116542, "Flat_Overmolded": 1.118462, "Support": 1.111002, "Extender": 1.148262, "Bin_Picking": 1.108262,
     },
-    ("Robotiq_Hand_E_C10", ""): {"Stepped": 1.645371, "Extender": 1.825591, "Flipped": 1.645371},
+    ("Robotiq_Hand_E_C10", ""): {"Stepped": 1.58127, "Extender": 1.76149, "Flipped": 1.58127},
 }
 MASS_TOL = 1e-5  # kg: the rounding of the authored values
 PHYSICS_2F = ("Physx_parallel_grip", "Physx_compliant", "Newton_parallel_grip", "Newton_compliant")
