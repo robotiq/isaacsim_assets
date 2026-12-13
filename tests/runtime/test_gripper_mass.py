@@ -27,8 +27,9 @@ from pxr import Sdf, Usd, UsdPhysics
 
 from _scene import REPO
 
-# kg, per gripper, Stroke variant ("" when the gripper has none) and Fingertip variant; the first is the default. Each is
-# the CAD assembly's mass, read in the CAD tool, with the substitutions of the docstring; no CAD export is committed to
+# kg, per gripper, Stroke variant ("" when the gripper has none) and Fingertip variant. Each gripper's first key holds
+# its default Stroke and each first Fingertip is the default: the metadata check below relies on this order. Each is the
+# CAD assembly's mass, read in the CAD tool, with the substitutions of the docstring; no CAD export is committed to
 # re-derive them (issue #190).
 CAD_MASS = {
     ("Robotiq_2F_85", ""): {"Standard": 0.7929, "Tactile_TSF85": 0.815772},

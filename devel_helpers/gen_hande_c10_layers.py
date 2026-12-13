@@ -17,7 +17,8 @@ Generated (all under grippers/Robotiq_Hand_E_C10/):
 Not generated: `parts/` (baked from the CAD by gen_hande_c10_parts.py and gen_hande_c10_fingertip_colliders.py) and
 `materials/` (a copy of the shared library).
 
-Usage (needs the `pxr` USD python bindings (e.g. `usd-core`), `numpy`, `scipy` and `trimesh`):
+Usage (needs the `pxr` USD python bindings (e.g. `usd-core`), `numpy`, `scipy>=1.14` (quaternions with `scalar_first`)
+and `trimesh`):
     python3 devel_helpers/gen_hande_c10_layers.py
 """
 import math

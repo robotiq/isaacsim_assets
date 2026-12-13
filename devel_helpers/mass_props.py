@@ -1,7 +1,8 @@
 """Rigid-body mass properties for the layer generators: from a baked part's closed mesh, or from given values.
 
 A body is a dict(mass, com, diag, axes): mass (kg), centre of mass (m), principal moments of inertia about it (kg m^2)
-and the principal axes as a (w, x, y, z) quaternion. The mesh integrals are trimesh's and the rotations scipy's.
+and the principal axes as a (w, x, y, z) quaternion. The mesh integrals are trimesh's and the rotations scipy's
+(scipy>=1.14, for `scalar_first`).
 """
 import numpy as np
 import trimesh

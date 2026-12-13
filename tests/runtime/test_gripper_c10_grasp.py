@@ -81,7 +81,7 @@ CASES = [(GRIPPER, ph, tip, r, 0.0) for r in RADII for tip in ("Stepped", "Exten
 CASES += [(GRIPPER, ph, "Stepped", RADII[0], OFF_AXIS) for ph in ("PhysX", "Newton")]
 # Newton gives this case a different outcome from run to run: the pin holds still or creeps 0.1 to 0.4 mm (#189). The
 # extender's 3 mm nose, a convex hull, likely touches the pin near its edges, where the contact normal is ill defined.
-CASE_REST_DRIFT = {"Robotiq_Hand_E_C10-Newton-Extender-10mm": 0.5e-3}
+CASE_REST_DRIFT = {("Newton", "Extender", RADII[1], 0.0): 0.5e-3}  # (physics, tip, radius, off_axis): the 10 mm pin
 
 
 def case_id(gripper: str, physics: str, tip: str, radius: float, off_axis: float) -> str:
@@ -107,7 +107,7 @@ def add_puck(stage, radius: float, off_axis: float) -> None:
 
 @pytest.mark.parametrize(("gripper", "physics", "tip", "radius", "off_axis"), PARAMS)
 def test_c10_grasps_puck(simulation_app, view, gripper: str, physics: str, tip: str, radius: float, off_axis: float) -> None:
-    rest_drift = CASE_REST_DRIFT.get(case_id(gripper, physics, tip, radius, off_axis), REST_DRIFT)
+    rest_drift = CASE_REST_DRIFT.get((physics, tip, radius, off_axis), REST_DRIFT)
     reader = ContactReader(GRIPPER, f"/World/Gripper/{GRIPPER}", PUCK_PATH, engine_for(physics))
 
     def setup(stage):
