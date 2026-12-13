@@ -19,7 +19,8 @@ from pxr import Sdf, Usd, UsdPhysics
 
 from _scene import REPO
 
-# kg, per Fingertip variant; the first is the default
+# kg, per Fingertip variant; the first is the default. Each is the CAD assembly's mass, read in the CAD tool, with the
+# substitutions of the docstring; no CAD export is committed to re-derive them (issue #190).
 CAD_MASS = {
     "Robotiq_2F_85": {"Standard": 0.7929, "Tactile_TSF85": 0.815772},
     "Robotiq_2F_140": {
