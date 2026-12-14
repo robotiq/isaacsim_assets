@@ -110,6 +110,8 @@ if not defined ISAACSIM_ROOT (
 )
 if not defined ISAACSIM_ROOT set "ISAACSIM_ROOT=C:\isaacsim"
 
+rem The deprecated TELEOP_GRIPPER_VARIANT is not mapped here (run_demo.sh maps it); say so.
+if defined TELEOP_GRIPPER_VARIANT echo Note: TELEOP_GRIPPER_VARIANT is ignored by run_demo.bat; use --physics.
 if not defined TELEOP_GRIPPER set "TELEOP_GRIPPER=2F85"
 if not defined TELEOP_PHYSICS set "TELEOP_PHYSICS=Physx_compliant"
 
