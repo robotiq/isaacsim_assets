@@ -50,8 +50,8 @@ Both models give the same maps; `sensor.quantity` picks what `read()` returns:
 - **`Raycast`** converts the depth with the soft layer's stiffness `padStiffness` = E / thickness =
   1.289 MPa / 3 mm = 0.43 N/mm³ (ETS CoRo lab TSF-85 model, github.com/Lab-CORO/TSF-85). PhysX's compliant pad
   is a spring per contact point, so how deep a given force sinks the object follows how many contact points PhysX
-  makes: the raycast force is x0.65-1.75 of the true pad force (x0.7 at light grips, x1.15-1.5 on a free box, up
-  to x1.7 after a fast close).
+  makes: the raycast force is x0.9-1.2 of the true pad force (on a free box, at a light or a firm grip, and after
+  a fast close at 240 Hz).
   Prefer `EffectiveResponse` for forces.
 
 The model parameters travel on the stage as `robotiq:tactile:*` attributes of each finger's `tactile_zone_visuals`

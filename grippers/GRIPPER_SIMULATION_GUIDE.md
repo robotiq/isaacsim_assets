@@ -169,7 +169,10 @@ exposes the same `Physics` variants; its `Fingertip` options are `Flat_Overmolde
 Both variant sets live on the `edit` layer. If you integrate via the
 `configuration/` files (§2.2) you get the `Physx_parallel_grip` /
 `Physx_compliant` build with the `Standard` fingertip fixed — reference
-`Robotiq_2F_85.usda` instead when you need to switch fingertips.
+`Robotiq_2F_85.usda` instead when you need to switch fingertips. The config
+prims still list a `Fingertip` variant set, which comes from the fingertip
+mass layer: there it only swaps the tip's mass, never its geometry or
+collider. The same holds for the 2F-140's config files.
 
 #### Physics: mimic or loop
 

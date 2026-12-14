@@ -59,9 +59,6 @@ re-tuning the loop-closure `solref` (or adding passive-joint armature).
 
 ## 2F-140 mass provenance
 
-There is no standalone Newton 2F-140 model (the 2F-85's Newton masses came from one),
-so the Newton variants inherit the 2F-140's **real** mass and CoM straight from the
-shared mass layer (`payloads/Robotiq_2F_140_body_mass_physics.usda`, also used by PhysX);
-`newton_common` overrides only the isotropic inertia above. If the loop proves unstable
-live, lighter link masses are the first knob to try (the 2F-85's Newton links are
-~0.02 kg) -- author them in `newton_common` as a Newton-only override.
+The Newton variants inherit the CAD mass and CoM straight from the shared mass layer
+(`payloads/Robotiq_2F_140_body_mass_physics.usda`, also used by PhysX); `newton_common`
+overrides only the isotropic inertia above.

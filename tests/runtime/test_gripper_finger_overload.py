@@ -49,11 +49,10 @@ REST_DRIFT = math.radians(0.1)
 
 # (direction name, sign of the push along the finger's local Y, forces in N)
 PUSHES = (("close", 1.0, (100.0, 200.0)), ("open", -1.0, (30.0, 100.0, 300.0)))
-# Still broken (#127): the 2F-140 blows up at 100 N and 300 N (inner knuckle angles in the
-# millions of degrees), also with the inner finger limits of #174. Strict, so a fix turns them
-# into failures to un-mark.
+# Still broken (#127): the 2F-140 blows up at 300 N (inner knuckle angles in the millions of
+# degrees), also with the inner finger limits of #174. Strict, so a fix turns it into a
+# failure to un-mark.
 KNOWN_BROKEN = {
-    ("Robotiq_2F_140", "open", 100.0),
     ("Robotiq_2F_140", "open", 300.0),
 }
 CASES = [

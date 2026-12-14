@@ -66,10 +66,10 @@ class Model:
 MODELS = {
     # The raycast turns depth into force with the soft layer's stiffness (E / thickness), while PhysX's compliant
     # pad is a spring per contact point, so the depth per newton follows how many contact points PhysX makes.
-    # Measured (Isaac Sim 6.2): x0.7 at light grips, x1.10-1.51 held on the free box (sets the 1.6 bound), up to
-    # x1.69 after a full close in one step at 240 Hz (sets the 1.9 fast-close bound).
+    # Measured (Isaac Sim 6.2, the pad's damping 20 N*s/m): x0.92-1.19 held on the free box, light or firm grip, and
+    # x1.10-1.18 after a full close in one step at 240 Hz.
     "raycast": Model("Raycast", RaycastTactile, ("Physx_parallel_grip", "Physx_compliant"),
-                     (0.65, 1.6), (0.65, 1.9), 0.3, True),
+                     (0.8, 1.35), (0.8, 1.35), 0.3, True),
     "effective": Model("EffectiveResponse", EffectiveTactile,
                        ("Physx_parallel_grip", "Physx_compliant", "Newton_parallel_grip", "Newton_compliant"),
                        (0.9, 1.1), (0.9, 1.1), 0.15, False),

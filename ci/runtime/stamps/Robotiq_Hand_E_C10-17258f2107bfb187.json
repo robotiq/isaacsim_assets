@@ -1,14 +1,14 @@
 {
   "version": 1,
   "scope": "Robotiq_Hand_E_C10",
-  "input_hash": "2a43c6165f1abc28789eab84ea624729e215550bbc69d721423b1473cb6ece18",
-  "commit": "55c522b5e3279f1fbfa96dcce8d097067e69df52",
-  "author": "m-a.begin@robotiq.com",
-  "date": "2026-11-11T19:09:43Z",
+  "input_hash": "17258f2107bfb1879e90f4bde30f632b545f9f98185d319c2435152329d70f5c",
+  "commit": "4a18ceb154df9f4cbf4ad438b336f29f4150758c",
+  "author": "e.barnett@robotiq.com",
+  "date": "2026-12-14T06:17:38Z",
   "environment": {
     "isaac_sim": "6.2.0-rc.14+release.52805.02189a84.gl",
-    "gpu": "Tesla T4, 580.178.04",
-    "os": "Linux-6.8.0-1073-gcp-x86_64-with-glibc2.35"
+    "gpu": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 580.196.07",
+    "os": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39"
   },
   "result": {
     "passed": 12,
