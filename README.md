@@ -21,6 +21,7 @@ grippers/                         Gripper assets
   demo/                           Demos, incl. the UR5e teleop for either gripper
 tests/runtime/                    Manual Isaac Sim runtime tests (need a GPU, not run in CI)
 LICENSE                           Repository license + third-party attributions
+CONTRIBUTING.md                   How to contribute: branches, tests and stamps, asset rules
 ```
 
 New asset categories should be added as sibling top-level directories (e.g.
