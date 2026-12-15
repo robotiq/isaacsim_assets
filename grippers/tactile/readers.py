@@ -14,7 +14,8 @@ Both readers give the same maps: ``read_force()`` (N per taxel, the default ``re
 - ``RaycastTactile`` (``SensorSim=Raycast``, PhysX): a scene-query ray per taxel along the pad normal gives
   the depth of the gripped object past the pad surface; the pad's spring (``padStiffness``, N/mm^3) turns it
   into a pressure, then a force and, through Eq. 1, r. Needs the compliant pad of the variant and a PhysX step
-  of at least 240 Hz (the pad is not resolved at 60 Hz).
+  of at least 240 Hz (the pad is not resolved at 60 Hz). The rays start behind the finger, so a hit counts
+  only past the ray's own finger surfaces: an object touching the back of the finger reads 0.
 - ``EffectiveTactile`` (``SensorSim=EffectiveResponse``, PhysX and Newton): the pad's contact points and
   normal forces (contact_points.py) give the force (spread over the contact patch) and r. Contact reports must
   be enabled before play (``prepare``).
@@ -25,11 +26,54 @@ on USD being updated while playing.
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 import numpy as np
 
 ROWS, COLS = 7, 4
 SIDES = {"left": 1.0, "right": -1.0}  # the inward contact normal in each inner finger's local frame (+/- Y)
 PAD_LINKS = {"left": "left_fingertip", "right": "right_fingertip"}
+MM_PER_M = 1000.0
+
+
+class TaxelRay(NamedTuple):
+    """One taxel's ray: distances in m from the ray start."""
+
+    row: int
+    col: int
+    half: float  # m, half the pad thickness
+    object_distances: list[float]
+    finger_distances: list[float]  # hits on the ray's own fingertip
+
+
+def ray_start(marker_to_world, side: str, standoff: float) -> tuple:
+    """World ``(origin, direction)`` of a taxel's ray: ``standoff`` behind the taxel centre, along the pad normal."""
+    from pxr import Gf
+
+    direction = marker_to_world.TransformDir(Gf.Vec3d(0, SIDES[side], 0)).GetNormalized()
+    return marker_to_world.ExtractTranslation() - direction * standoff, direction
+
+
+def split_hits(hits, root: str, side: str) -> tuple[list[float], list[float]]:
+    """``(object distances, own fingertip distances)`` of a ray's ``(distance, collider path)`` hits under the
+    gripper ``root``. Hits on the rest of the gripper are in neither list."""
+    fingertip = f"{root}/{PAD_LINKS[side]}"
+    objects = [d for d, col in hits if col and not col.startswith(root + "/")]
+    own = [d for d, col in hits if col == fingertip or (col and col.startswith(fingertip + "/"))]
+    return objects, own
+
+
+def taxel_depth_mm(object_distances, finger_distances, standoff: float, half: float) -> float:
+    """Depth (mm) past the pad face of the nearest object hit beyond the ray's own finger, 0.0 if none.
+
+    ``finger_distances``: the ray's hits on its own finger. PhysX reports where a ray enters a solid, so these
+    are the finger's back surfaces; an object hit before the last of them is behind the finger, not on the pad.
+    """
+    finger_back = max(finger_distances, default=float("-inf"))
+    past_finger = [d for d in object_distances if d > finger_back]
+    if not past_finger:
+        return 0.0
+    return max(0.0, standoff + half - min(past_finger)) * MM_PER_M
 
 
 MARKERS = "tactile_zone_visuals"  # the taxel markers' prim, under each inner finger
@@ -147,6 +191,7 @@ class TactileSensor:
 class RaycastTactile(TactileSensor):
     AVAILABLE = ("force", "response", "depth")
     DEFAULT_PAD_STIFFNESS = 0.43  # N / mm^3, the TSF-85 soft layer: E / thickness = 1.289 MPa / 3 mm
+    DEFAULT_RAY_STANDOFF = 0.02  # m
 
     def __init__(self, root: str, quantity: str = "force"):
         super().__init__(root, quantity)
@@ -176,27 +221,36 @@ class RaycastTactile(TactileSensor):
         return {side: response_from_taxel_pressure(pressure, uv, pitch, sigma, eta, gamma)
                 for side, pressure, uv, pitch in self._pressure(self.read_depth())}
 
-    def read_depth(self) -> dict[str, np.ndarray]:
-        import omni.physx
-        from pxr import Gf
+    @property
+    def standoff(self) -> float:
+        """m, how far behind each taxel its ray starts."""
+        return float(self.params.get("rayStandoff", self.DEFAULT_RAY_STANDOFF))
 
-        standoff = float(self.params.get("rayStandoff", 0.02))  # m, rays start this far behind the taxel
+    def ray_hits(self) -> dict[str, list[TaxelRay]]:
+        """Per side, each taxel's ray and what it hits."""
+        import omni.physx
+
         max_dist = float(self.params.get("rayMaxDistance", 0.06))
         sq = omni.physx.get_physx_scene_query_interface()
         out = {}
         for side, finger in self._finger_frames().items():
-            grid = np.zeros((ROWS, COLS))
+            rays = []
             for r, c, rel, half in self.taxels[side]:
-                m = rel * finger
-                p = m.ExtractTranslation()
-                n = m.TransformDir(Gf.Vec3d(0, SIDES[side], 0)).GetNormalized()
-                o = p - n * standoff
+                o, n = ray_start(rel * finger, side, self.standoff)
                 hits = []
                 sq.raycast_all((o[0], o[1], o[2]), (n[0], n[1], n[2]), max_dist,
                                lambda h: hits.append((h.distance, h.collision)) or True)
-                obj = [d for d, col in hits if col and not col.startswith(self.root + "/")]  # skip the gripper
-                if obj:
-                    grid[r, c] = max(0.0, standoff + half - min(obj)) * 1000.0
+                rays.append(TaxelRay(r, c, half, *split_hits(hits, self.root, side)))
+            out[side] = rays
+        return out
+
+    def read_depth(self) -> dict[str, np.ndarray]:
+        out = {}
+        for side, rays in self.ray_hits().items():
+            grid = np.zeros((ROWS, COLS))
+            for ray in rays:
+                grid[ray.row, ray.col] = taxel_depth_mm(ray.object_distances, ray.finger_distances,
+                                                        self.standoff, ray.half)
             out[side] = grid
         return out
 
