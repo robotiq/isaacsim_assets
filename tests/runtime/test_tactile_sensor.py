@@ -558,7 +558,7 @@ def test_sensorsim_variants(simulation_app, gripper: str) -> None:
     expected = {"None": None, "Raycast": "raycast", "EffectiveResponse": "effectiveResponse"}
     for variant, method in expected.items():
         prim.GetVariantSet("SensorSim").SetVariantSelection(variant)
-        markers = asset.GetPrimAtPath(f"{prim.GetPath()}/{gripper}/left_inner_finger/tactile_zone_visuals")
+        markers = asset.GetPrimAtPath(markers_path(f"{prim.GetPath()}/{gripper}", "left"))
         pad = asset.GetPrimAtPath(f"{prim.GetPath()}/{gripper}/Physics/GripMaterial")
         k = pad.GetAttribute("physxMaterial:compliantContactStiffness").Get() if pad else None
         if method is None:
