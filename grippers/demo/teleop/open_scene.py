@@ -38,6 +38,9 @@ VARIANTS = {"Physics": PHYSICS, "Gripper": GRIPPER}
 #                     the recommended one)
 # With a sensor selected the live heatmap (mcp_bridge/make_tactile_sensor_plot.py) comes up
 # on its own with the contact-force plot.
+#   TELEOP_TACTILE_PLOT=1  open that heatmap from here, inside Isaac, once the teleop runs: no MCP extension
+#                     needed (run_demo.bat sets it; run_demo.sh injects it through the extension instead)
+TACTILE_PLOT = os.environ.get("TELEOP_TACTILE_PLOT", "0") == "1"
 TACTILE_GRIPPERS = {"2F85": ("Robotiq_2F_85", "Tactile_TSF85"), "2F140": ("Robotiq_2F_140", "Tactile_TSF140")}
 # The Hand-E's stroke (TELEOP_GRIPPER=HandE): 50 (default) or 100 mm total opening, the asset's Stroke variant.
 # Chosen before play, with the other variants: switching it in the viewport on a live session can crash Isaac.
@@ -88,6 +91,16 @@ _SETTLE_FRAMES = 30
 
 _WARMUP_FRAMES = 5
 _TIMEOUT_S = 180.0
+
+
+def _import_tactile():
+    """grippers/tactile, the TSF sensor's readers and heatmap."""
+    path = os.path.normpath(os.path.join(_teleop_dir(), "..", ".."))  # grippers/, which holds tactile/
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    import tactile
+
+    return tactile
 
 
 def _teleop_dir():
@@ -222,11 +235,9 @@ def _select_sensor(stage):
         try:
             from pxr import Usd
 
-            sys.path.insert(0, os.path.join(_teleop_dir(), "..", ".."))
-            from tactile.contact_points import ContactPointReader
-
+            tactile = _import_tactile()
             with Usd.EditContext(stage, stage.GetSessionLayer()):  # keep the scene file clean
-                ContactPointReader(asset, str(edit.GetPath()) + "/" + asset, "physx").prepare(stage)
+                tactile.ContactPointReader(asset, str(edit.GetPath()) + "/" + asset, "physx").prepare(stage)
             notes.append("pad contact reports enabled")
         except Exception:
             import traceback
@@ -234,6 +245,18 @@ def _select_sensor(stage):
             traceback.print_exc()
             notes.append("COULD NOT enable the pad contact reports (traceback above): the heatmap reads zero until a Stop -> Play")
     return "; ".join(notes)
+
+
+def _show_tactile_plot(stage):
+    """The live 7x4 heatmap of the TSF sensor (tactile.show_tactile_plot, as mcp_bridge/make_tactile_sensor_plot.py
+    shows it), opened in-process. Called once physics steps, so a Newton model is built by then. Returns a note."""
+    if not (TACTILE_PLOT and SENSORSIM):
+        return None
+    shown = _import_tactile().show_tactile_plot(stage)
+    if shown is None:
+        return "no tactile markers in the stage (sensor not selected?); no heatmap"
+    sensor, engine = shown
+    return "tactile heatmap up: %s, %s" % (type(sensor).__name__, engine)
 
 
 def _set_render_mode():
@@ -415,6 +438,17 @@ def install():
                 if state["frames"] < _SETTLE_FRAMES:
                     return
                 if _start_tick_teleop(d):
+                    try:
+                        import omni.usd
+
+                        note = _show_tactile_plot(omni.usd.get_context().get_stage())
+                        if note:
+                            print("[physx-autostart] " + note)
+                    except Exception:                 # noqa: BLE001 -- the teleop runs without it
+                        import traceback
+
+                        traceback.print_exc()
+                        print("[physx-autostart] tactile heatmap NOT shown (traceback above)")
                     _done("teleop running (tick-paced)")
                 else:
                     _done("teleop did NOT start -- see the ERR traceback above",

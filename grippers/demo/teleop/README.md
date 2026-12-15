@@ -18,27 +18,31 @@ TELEOP_GRIPPER=2F140 TELEOP_PHYSICS=Newton_compliant ./run_demo.sh
 
 `run_demo.sh` picks the right Isaac Sim launcher for the physics, and with a
 DualSense also starts the haptics (see [Haptics](#haptics-dualsense)).
-`./run_demo.sh --help` lists its options.
+`./run_demo.sh --help` lists its options. On Windows, use `run_demo.bat`
+(below).
 
 <details>
 <summary>Windows</summary>
 
-`run_demo.sh` is Linux only. On Windows, set the variables and start Isaac Sim
-with `open_scene.py` yourself, from PowerShell:
+Use `run_demo.bat` instead of `run_demo.sh`. The gripper and the physics are
+options:
 
-```powershell
-$env:TELEOP_GRIPPER = "2F85"              # 2F85, 2F140, HandE or HandE_C10
-$env:TELEOP_PHYSICS = "Physx_compliant"   # see Gripper and Physics variants
-C:\isaacsim\isaac-sim.bat --exec "C:\path\to\grippers\demo\teleop\open_scene.py"
+```bat
+run_demo.bat --gripper 2F140 --physics Newton_parallel_grip
 ```
 
-For a `Newton_*` physics, use `isaac-sim.newton.bat` instead of
-`isaac-sim.bat`. The other [settings](#settings) are set the same way, with
-`$env:NAME = "value"`, except `TELEOP_HAPTICS`, `ISAACSIM_ROOT` and
-`ISAACSIM_LAUNCHER`, which only `run_demo.sh` reads.
+The other [settings](#settings) are set with `set "NAME=value"` (or
+`$env:NAME = "value"` in PowerShell). `run_demo.bat --help` lists the options.
+`TELEOP_INPUT`, `TELEOP_FULL_FORCE_N` and `READY_TIMEOUT` have no effect on
+Windows.
 
 On Windows the teleop uses the keyboard and the mouse: the DualSense is read
 from Linux's `/dev/input/js0`, so the gamepad and the haptics aren't available.
+
+`--sensor EffectiveResponse` (or `Raycast`) selects the TSF tactile sensor of
+the 2F-85 / 2F-140, like `TELEOP_SENSORSIM`, and opens its live heatmap once
+the teleop runs. `open_scene.py` opens it inside Isaac, so it needs neither the
+MCP extension nor a Python on the host.
 
 </details>
 
@@ -60,11 +64,12 @@ viewport and drive (see [Controls](#controls)).
 | `TELEOP_RENDER` | `RealTimePathTracing`, `keep` | Renderer; `keep` leaves the scene's own. |
 | `TELEOP_KEEP_VIEW` | `0`, `1` | `1` keeps the camera pose saved in the scene. |
 | `TELEOP_INPUT` | `auto`, `keyboard` | `auto` uses a DualSense when one is plugged in, else the keyboard. `keyboard` always uses the keyboard (same as `./run_demo.sh --keyboard`). |
-| `TELEOP_HAPTICS` | `1`, `0` | `0` drops the contact-force plot and R2 rumble. |
+| `TELEOP_HAPTICS` | `1`, `0` | `0` drops the contact-force plot, the tactile heatmap and the R2 rumble. |
+| `TELEOP_TACTILE_PLOT` | `0`, `1` | `1` makes `open_scene.py` open the tactile heatmap itself, inside Isaac Sim, without the MCP extension (needs the teleop, `TELEOP_TICK=1`). Set by `run_demo.bat`. |
 | `TELEOP_FULL_FORCE_N` | `200` | Average pad force (N) at which R2 reaches full stiffness. |
 | `READY_TIMEOUT` | `240` | Seconds `run_demo.sh` waits for the scene, counted from the launch. |
 | `MCP_EXT_ROOT` | `../mcp_bridge/isaacsim-mcp-server` | Where the Isaac Sim MCP extension is (needed for the haptics). |
-| `ISAACSIM_ROOT` / `ISAACSIM_LAUNCHER` | `~/isaacsim-6.2.0` (else `~/isaacsim`) / derived from physics | Isaac Sim install and launcher override. |
+| `ISAACSIM_ROOT` / `ISAACSIM_LAUNCHER` | `~/isaacsim-6.2.0` (else `~/isaacsim`); on Windows `C:\isaacsim` first / derived from physics | Isaac Sim install and launcher override. |
 
 ## Controls
 
@@ -226,7 +231,8 @@ Without them the teleop still runs; only the plot and the rumble are missing.
 | `ur5robot_with_2F-85.usda` | The scene: UR5e, gripper and physics variants, props. Shipped as USD ASCII so tuning changes diff in reviews. |
 | `open_scene.py` | Run by Isaac Sim at start (`--exec`): opens the scene, selects variants, presses Play, starts the teleop. |
 | `physx_tick_teleop.py` | The teleop: input (DualSense, keyboard, mouse), inverse kinematics, joint targets. |
-| `run_demo.sh` | Launcher: Isaac Sim plus the haptics. |
+| `run_demo.sh` | Linux launcher: Isaac Sim plus the haptics. |
+| `run_demo.bat` | Windows launcher: Isaac Sim, keyboard and mouse. |
 | `trigger_force_feedback.py` | DualSense `R2` resistance from the pad forces. |
 | `add_props.py` | Adds the graspable props to the scene. |
 | `make_controls_diagram.py` | Regenerates `controls.png`. |
