@@ -1,10 +1,10 @@
 {
   "version": 1,
   "scope": "Robotiq_Hand_E_C10",
-  "input_hash": "3c150e29873421c60a90205490b8515c61d5619f7232c742a4da984be80dcb18",
-  "commit": "cc0fba19bf782d1e5d14a5e06098a7bb12fc40a8",
+  "input_hash": "1fc4e6f9ba0422c86929cb64eb72dc030be0a01d649a5f437e2d504d93bce077",
+  "commit": "33b18307f1c8498ab8a8309623aebbc2fb2c3cc9",
   "author": "e.barnett@robotiq.com",
-  "date": "2026-12-14T08:55:18Z",
+  "date": "2026-12-15T01:57:09Z",
   "environment": {
     "isaac_sim": "6.2.0-rc.14+release.52805.02189a84.gl",
     "gpu": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 580.196.07",
