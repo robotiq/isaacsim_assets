@@ -134,16 +134,16 @@ def show_tactile_plot(stage, quantity: str = "force", root: str | None = None):
     """Attach a live TactilePlot to the stage's tactile sensor, replacing the previous one.
 
     ``root`` defaults to the first gripper with tactile markers. Returns ``(sensor, engine)``, or None when
-    the stage has no tactile sensor.
+    the stage has no tactile sensor; the previous plot is closed either way.
     """
     import carb
     from pxr import Usd
 
+    close_tactile_plot()
     root = root or find_tactile_root(stage)
     if root is None:
         return None
     engine = _engine()
-    close_tactile_plot()
     with Usd.EditContext(stage, stage.GetSessionLayer()):  # the contact-report schemas must not dirty the scene
         sensor = make_tactile_sensor(stage, root, engine, quantity=quantity)
     plot = TactilePlot()

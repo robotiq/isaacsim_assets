@@ -70,22 +70,22 @@ try:
         sys.path.insert(0, PKG)
     for m in [m for m in sys.modules if m == "tactile" or m.startswith("tactile.")]:
         del sys.modules[m]  # pick up edits to the package
-    from tactile import close_tactile_plot, find_tactile_root, show_tactile_plot
+    from tactile import find_tactile_root, show_tactile_plot
 
     stage = omni.usd.get_context().get_stage()
     root = find_tactile_root(stage)
-    if root is None:
-        close_tactile_plot()
+    from pxr import PhysxSchema
+    pads = [stage.GetPrimAtPath(root + "/" + n) for n in ("left_fingertip", "right_fingertip")] if root else []
+    was_ready = all(p.HasAPI(PhysxSchema.PhysxContactReportAPI) for p in pads)  # before the plot enables them
+    shown = show_tactile_plot(stage, QUANTITY, root)
+    if shown is None:
         if IF_PRESENT:
             print("no tactile sensor in the stage; no plot")
         else:
             raise RuntimeError("no tactile_zone_visuals in the stage: select the TSF fingertip (Tactile_TSF85 / "
                                "Tactile_TSF140) and a SensorSim")
     else:
-        from pxr import PhysxSchema
-        pads = [stage.GetPrimAtPath(root + "/" + n) for n in ("left_fingertip", "right_fingertip")]
-        was_ready = all(p.HasAPI(PhysxSchema.PhysxContactReportAPI) for p in pads)
-        sensor, engine = show_tactile_plot(stage, QUANTITY, root)
+        sensor, engine = shown
         import omni.timeline
         tl = omni.timeline.get_timeline_interface()
         if engine == "physx" and type(sensor).__name__ == "EffectiveTactile" and not was_ready and tl.is_playing():

@@ -18,6 +18,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+import carb
 import numpy as np
 import omni.timeline
 import omni.usd
@@ -28,7 +29,8 @@ from _contacts import ContactReader
 from _cube import CUBE_PATH, add_fixed_cube, load_preset
 from _scene import REPO, engine_for, load_gripper, move_to, step
 from _tactile import COLS, FINGERTIPS, GRIPPERS, ROWS, SIDES, TactilePlot, sensor_variants
-from tactile import ContactPointReader, EffectiveTactile, RaycastTactile, make_tactile_sensor, markers_path
+from tactile import (PLOT_SLOT, ContactPointReader, EffectiveTactile, RaycastTactile, close_tactile_plot,
+                     find_tactile_root, make_tactile_sensor, markers_path, show_tactile_plot)
 from tactile.effective_response import GAMMA, effective_response, pad_plane
 
 DRIVEN = "finger_joint"
@@ -342,6 +344,7 @@ def test_tactile_layout(simulation_app, view, gripper: str, sensor: str) -> None
     model = MODELS[sensor]
     rig = _load(simulation_app, view, gripper, sensor, model.physics[0])
     stage = omni.usd.get_context().get_stage()
+    assert find_tactile_root(stage) == rig.scene.root
     for side in SIDES:
         # 7 x 4 taxels, each (row, col) once
         cells = sorted((r, c) for r, c, _rel, _half in rig.sensor.taxels[side])
@@ -572,6 +575,39 @@ def test_sensorsim_variants(simulation_app, gripper: str) -> None:
             assert {"rayStandoff", "rayMaxDistance", "padStiffness"} <= set(attrs)
         else:
             assert not k, f"the effective-response variant should keep the pad rigid (stiffness {k})"
+
+
+@pytest.mark.parametrize("gripper", _cases())
+def test_tactile_plot_helpers(simulation_app, gripper: str) -> None:
+    """``find_tactile_root`` finds the gripper only with a sensor selected. ``show_tactile_plot`` keeps one plot,
+    and closes it when the stage has no sensor. On the asset alone, nothing is simulated."""
+    asset = Usd.Stage.Open(str(REPO / "grippers" / gripper / f"{gripper}.usda"))
+    prim = asset.GetDefaultPrim()
+    tsf = FINGERTIPS[gripper][0]
+    fingertips = prim.GetVariantSet("Fingertip")
+    try:
+        for other in set(fingertips.GetVariantNames()) - {tsf}:
+            fingertips.SetVariantSelection(other)
+            assert find_tactile_root(asset) is None, f"no tactile root expected with Fingertip={other}"
+        fingertips.SetVariantSelection(tsf)
+        prim.GetVariantSet("SensorSim").SetVariantSelection("EffectiveResponse")
+        root = f"{prim.GetPath()}/{gripper}"
+        assert find_tactile_root(asset) == root
+
+        sensor, _engine = show_tactile_plot(asset)
+        first = getattr(carb, PLOT_SLOT)
+        assert isinstance(sensor, EffectiveTactile) and sensor.root == root and first.reader is sensor
+        show_tactile_plot(asset, "response")
+        second = getattr(carb, PLOT_SLOT)
+        assert second is not first and second.reader.quantity == "response"
+        assert first._sub is None, "the replaced plot still updates"
+
+        prim.GetVariantSet("SensorSim").SetVariantSelection("None")
+        assert show_tactile_plot(asset) is None
+        assert getattr(carb, PLOT_SLOT) is None and second._sub is None, "the old plot stays up without a sensor"
+        assert not close_tactile_plot(), "nothing left to close"
+    finally:
+        close_tactile_plot()
 
 
 @pytest.mark.parametrize(("gripper", "physics"), RAYCAST_CASES)
