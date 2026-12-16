@@ -3,8 +3,14 @@ selections and the live heatmap of --gui runs. The readers themselves are grippe
 
 from __future__ import annotations
 
+from pxr import PhysxSchema, UsdPhysics
+
 from tactile import COLS, ROWS, SIDES
 from tactile.plot import TactilePlot
+
+PHYSX_HZ = 1000  # as the fixed-cube test
+SETTLE_FRAMES = 30
+FORCE_ACTIVE_N = 0.1  # a taxel "carries force" above this
 
 # Each 2F gripper's TSF fingertip variant and its pad collider under <side>_fingertip/visuals/.
 FINGERTIPS = {
@@ -19,4 +25,13 @@ def sensor_variants(gripper: str, sensor_sim: str) -> list[tuple[str, str]]:
     return [("Fingertip", FINGERTIPS[gripper][0]), ("SensorSim", sensor_sim)]
 
 
-__all__ = ["COLS", "ROWS", "SIDES", "TactilePlot", "FINGERTIPS", "GRIPPERS", "sensor_variants"]
+def zero_g_scene(stage, hz: int | None) -> None:
+    """Zero gravity in the stage's physics scene, stepped at ``hz`` by PhysX when given."""
+    scene_prim = next(p for p in stage.Traverse() if p.IsA(UsdPhysics.Scene))
+    UsdPhysics.Scene(scene_prim).CreateGravityMagnitudeAttr().Set(0.0)
+    if hz:
+        PhysxSchema.PhysxSceneAPI.Apply(scene_prim).CreateTimeStepsPerSecondAttr().Set(hz)
+
+
+__all__ = ["COLS", "ROWS", "SIDES", "TactilePlot", "FINGERTIPS", "GRIPPERS", "sensor_variants", "PHYSX_HZ",
+           "SETTLE_FRAMES", "FORCE_ACTIVE_N", "zero_g_scene"]

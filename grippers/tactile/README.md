@@ -18,7 +18,7 @@ On the gripper's root prim (`Robotiq_2F_85` or `Robotiq_2F_140`), the same `Sens
 | `Fingertip` | `Tactile_TSF85` (2F-85) / `Tactile_TSF140` (2F-140) | the TSF fingertip; `SensorSim` only exists under it |
 | `SensorSim` | `None` | no sensor (default) |
 | `SensorSim` | `EffectiveResponse` | **recommended.** The effective contact response of the pad's contact force and patch. Rigid pad; PhysX and Newton, any step rate. |
-| `SensorSim` | `Raycast` | A ray per taxel measures the depth of the object past a **compliant pad**, and the pad's spring turns it into a force. PhysX only, needs a step of **at least 240 Hz** (validated at 1000 Hz): at 60 Hz the pad is not resolved and the depth no longer follows the force (a held object barely sinks, a free one sinks far too deep). |
+| `SensorSim` | `Raycast` | A ray per taxel measures the depth of the object past a **compliant pad**, and the pad's spring turns it into a force. PhysX only, needs a step of **at least 240 Hz** (validated at 1000 Hz): at 60 Hz the pad is not resolved and the depth no longer follows the force (a held object barely sinks, a free one sinks far too deep). The rays start behind the finger, so only a hit past the ray's own finger surfaces counts: an object touching the back of the finger reads 0 (issue #181). |
 
 ```python
 prim.GetVariantSet("Fingertip").SetVariantSelection("Tactile_TSF85")   # "Tactile_TSF140" on the 2F-140
