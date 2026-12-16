@@ -211,8 +211,9 @@ def _select_stroke(stage):
 
 
 def _select_sensor(stage):
-    """Select Fingertip / SensorSim on the mounted 2F gripper. EffectiveResponse also gets the pads' contact
-    reports now, before play, so it needs no Stop -> Play. Returns a note."""
+    """Select Fingertip / SensorSim on the mounted 2F gripper. On PhysX, EffectiveResponse also gets the pads'
+    contact reports now, before play, so it needs no Stop -> Play (Newton reads the solver's contacts instead).
+    Returns a note."""
     if not FINGERTIP and not SENSORSIM:
         return "no tactile sensor requested (TELEOP_SENSORSIM / TELEOP_FINGERTIP)"
     if GRIPPER not in TACTILE_GRIPPERS:
@@ -231,7 +232,7 @@ def _select_sensor(stage):
             continue
         vset.SetVariantSelection(want)
         notes.append("%s -> %r" % (name, want))
-    if SENSORSIM == "EffectiveResponse":
+    if SENSORSIM == "EffectiveResponse" and not PHYSICS.startswith("Newton"):
         try:
             from pxr import Usd
 
