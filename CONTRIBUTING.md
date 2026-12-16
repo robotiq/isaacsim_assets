@@ -5,13 +5,17 @@ PR text.
 
 ## Setup
 
-- Install [Git LFS](https://git-lfs.com) before cloning. The `.usd` and `.png` files are stored in LFS; the `.usda`
-  files are plain text.
-- The runtime tests need an NVIDIA RTX GPU and Isaac Sim 6.2 or later. The unit tests need neither.
+- Install [Git LFS](https://git-lfs.com) before cloning. [`.gitattributes`](.gitattributes) lists what is stored in
+  LFS; the `.usda` files are plain text.
+- The runtime tests need an NVIDIA RTX GPU and Isaac Sim at a version listed in `ci/runtime/scopes.json`
+  (`isaac_sim_versions`): the stamp gate rejects any other. The unit tests need neither.
+- In a shell that has ROS 2 sourced, ROS's `PYTHONPATH` makes pytest auto-load ROS plugins that fail to import. Run
+  pytest, unit or runtime, with `env -u PYTHONPATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ...`.
 
 ## Issues, branches and PRs
 
-- Every change starts from a GitHub issue. Name the branch `issue-<n>/<short-slug>`.
+- Every change starts from a GitHub issue. Name the branch `issue-<n>/<short-slug>`. A docs-only change may skip
+  the issue: name its branch `docs/<short-slug>`.
 - One concern per PR. Split a large change into a stack of PRs, each based on the one below it. The PR text says
   which part of the stack it is and what each part depends on.
 - Fill the PR description so a reviewer doesn't have to rebuild the context. Cover:
@@ -29,15 +33,17 @@ PR text.
 - Make the body a short list of what the commit does and why. Reference the issue (`Refs #n`, or `Closes #n` on the
   commit that resolves it).
 - Before anyone reviews a PR, fold fixes into the commits they belong to.
-- Once a reviewer has commented or approved, add new commits on top and don't rewrite the PR's history. A round of
-  small review fixes goes in one commit, with one bullet per fix.
+- Once a reviewer has commented or approved, add new commits on top and don't rewrite the commits they read. A round
+  of small review fixes goes in one commit, with one bullet per fix. Two rewrites stay allowed after review, as long
+  as the reviewed and review-fix commits are kept: rebasing onto `main` (or onto the PR below in a stack), and
+  replacing the `ci: runtime stamps` commit.
 - Runtime stamps go in their own last commit, `ci: runtime stamps` (see below).
 
 ## Tests
 
 ### Unit tests (no Isaac Sim)
 
-`tests/unit` covers the tactile model, the mass-property helpers and the mesh geometry. Install the packages that
+`tests/unit` covers the tactile model, the mass-property helpers and the part meshes. Install the packages that
 `.github/workflows/tactile-unit.yml` installs, then run:
 
 ```bash
@@ -61,8 +67,9 @@ passed on the exact content being merged. [`ci/runtime/README.md`](ci/runtime/RE
 - Isaac Sim needs a lot of memory, and a run can be killed with no test failure. Before stamping, close
   memory-hungry programs such as virtual machines, other Isaac Sim sessions and large builds, and stamp one gripper
   at a time. If a run is killed anyway, re-run it. Don't change a test to get past it.
-- If a shell sets up ROS 2, its `PYTHONPATH` leaks ROS packages into Isaac's Python and pytest auto-loads their
-  plugins. Run the tests with `env -u PYTHONPATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ...`.
+- The ROS 2 tests (`test_gripper_ros2`) need a system ROS 2 under `/opt/ros` and Isaac's ROS 2 bridge environment.
+  Without them they are skipped, and the gate still accepts the stamp. So source `<isaacsim>/setup_ros_env.sh`
+  before `stamp.py`, and check that the run reports 0 skipped.
 
 ### Writing tests
 
@@ -83,9 +90,14 @@ passed on the exact content being merged. [`ci/runtime/README.md`](ci/runtime/RE
     `gen_hande_c10_layers.py`.
   - Edit the generator, then run it again; don't edit those layers by hand. Each generator's docstring lists the
     files it writes.
-  - `parts/` holds meshes baked from the CAD, and the generators don't write them.
+  - `parts/` holds the baked meshes (LFS). Some are written by `gen_*_parts.py` or `gen_*_colliders.py`: run those
+    again rather than editing the meshes.
+  - Some layers are written by `grippers/tactile/generate_tactile_zones.py`. A generated file names its generator
+    in its header.
 - **Left and right parts:** a right part is the left one turned 180° about the gripper axis, as in the CAD
-  assembly, not mirrored. Tests check this.
+  assembly, not mirrored. The 2F-140's parts are checked vertex by vertex
+  (`tests/unit/test_2f140_finger_geometry.py`). The mass test's left/right check (`_check_pair`) can't tell a
+  turned part from a mirrored one.
 - **Smoke test** a significant asset change, at the author's discretion: open two or three variants in Isaac Sim and
   play them.
   - The variant sets (Fingertip, Physics, …) are on the root prim, for example `/Robotiq_2F_140`.
@@ -115,7 +127,7 @@ documentation. Duplication drifts: two copies that agree today disagree after th
   source rather than pasting it. Link to a doc rather than restating it.
 - **Accepted exceptions:**
   - Generated output, such as the left and right parts or the layers a generator writes. The generator is the
-    source, and the tests check that the copies agree.
+    source. The goal is a test that checks the copies agree; not every generator has one yet.
   - Deliberate trade-offs. Sometimes removing a duplicate would mean a breaking change (a renamed prim, attribute or
     file path that users' scenes reference), or more coupling than the duplicate costs. Keep the duplicate then, and
     say why in the PR.
