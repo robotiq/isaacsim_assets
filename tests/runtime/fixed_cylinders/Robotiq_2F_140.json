@@ -11,42 +11,42 @@
   ],
   "recorded": {
     "Physx_parallel_grip": {
-      "finger_joint_deg": 14.359,
-      "right_outer_knuckle_joint_deg": 14.36,
+      "finger_joint_deg": 14.581,
+      "right_outer_knuckle_joint_deg": 14.581,
       "left_fingertip_rotation_deg": 0.04,
-      "right_fingertip_rotation_deg": 0.056
+      "right_fingertip_rotation_deg": 0.04
     },
     "Physx_compliant": {
-      "finger_joint_deg": 41.076,
-      "right_outer_knuckle_joint_deg": 40.936,
-      "left_fingertip_rotation_deg": 38.399,
-      "right_fingertip_rotation_deg": 38.803
+      "finger_joint_deg": 41.341,
+      "right_outer_knuckle_joint_deg": 41.311,
+      "left_fingertip_rotation_deg": 39.007,
+      "right_fingertip_rotation_deg": 39.008
     },
     "Newton_parallel_grip": {
-      "finger_joint_deg": 14.853,
-      "right_outer_knuckle_joint_deg": 14.853,
+      "finger_joint_deg": 14.85,
+      "right_outer_knuckle_joint_deg": 14.85,
       "left_fingertip_rotation_deg": 0.0,
-      "right_fingertip_rotation_deg": 0.131
+      "right_fingertip_rotation_deg": 0.097
     },
     "Newton_compliant": {
-      "finger_joint_deg": 44.972,
-      "right_outer_knuckle_joint_deg": 44.972,
-      "left_fingertip_rotation_deg": 41.188,
-      "right_fingertip_rotation_deg": 41.218
+      "finger_joint_deg": 45.015,
+      "right_outer_knuckle_joint_deg": 45.015,
+      "left_fingertip_rotation_deg": 41.24,
+      "right_fingertip_rotation_deg": 41.267
     }
   },
   "expected": {
     "parallel_grip": {
-      "finger_joint_deg": 14.606,
-      "right_outer_knuckle_joint_deg": 14.607,
+      "finger_joint_deg": 14.715,
+      "right_outer_knuckle_joint_deg": 14.715,
       "left_fingertip_rotation_deg": 0.02,
-      "right_fingertip_rotation_deg": 0.093
+      "right_fingertip_rotation_deg": 0.069
     },
     "compliant": {
-      "finger_joint_deg": 43.024,
-      "right_outer_knuckle_joint_deg": 42.954,
-      "left_fingertip_rotation_deg": 39.794,
-      "right_fingertip_rotation_deg": 40.011
+      "finger_joint_deg": 43.178,
+      "right_outer_knuckle_joint_deg": 43.163,
+      "left_fingertip_rotation_deg": 40.123,
+      "right_fingertip_rotation_deg": 40.138
     }
   }
 }
