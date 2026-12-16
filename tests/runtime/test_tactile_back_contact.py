@@ -6,18 +6,15 @@ from __future__ import annotations
 import numpy as np
 import omni.timeline
 import pytest
-from pxr import Gf, PhysxSchema, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, Usd, UsdGeom, UsdPhysics
 
 from _scene import load_gripper, step
-from _tactile import GRIPPERS, SIDES, sensor_variants
+from _tactile import FORCE_ACTIVE_N, GRIPPERS, PHYSX_HZ, SETTLE_FRAMES, SIDES, sensor_variants, zero_g_scene
 from tactile import RaycastTactile
 from tactile.readers import ray_start
 
 PHYSICS = "Physx_parallel_grip"
-PHYSX_HZ = 1000
-SETTLE_FRAMES = 30
 SAMPLE_FRAMES = 20
-FORCE_ACTIVE_N = 0.1  # a taxel "carries force" above this, as in test_tactile_sensor.py
 BACK_BOX_PATH = "/World/BackBox"
 BACK_BOX_MARGIN = 0.001  # m: the box reaches this far past the outermost covered ray starts in the pad plane
 TIP_ROWS = range(4)  # the fingertip case is a wedge, thinnest at row 0: behind these rows the box clears it
@@ -60,7 +57,7 @@ def _assert_box_is_behind_the_finger(reader: RaycastTactile, side: str) -> None:
             where = f"{side} taxel ({ray.row}, {ray.col})"
             assert ray.object_distances, f"{where}: its ray misses the box"
             assert ray.finger_distances, f"{where}: its ray misses its own fingertip"
-            assert min(ray.object_distances) < max(ray.finger_distances), f"{where}: the box is not behind the finger"
+            assert min(ray.object_distances) < min(ray.finger_distances), f"{where}: the box is not behind the finger"
 
 
 @pytest.mark.parametrize("box", BOXES)
@@ -72,9 +69,7 @@ def test_raycast_ignores_back_contact(simulation_app, view, gripper: str, side: 
     reader = RaycastTactile(root, "force")
 
     def setup(stage):
-        scene_prim = next(p for p in stage.Traverse() if p.IsA(UsdPhysics.Scene))
-        UsdPhysics.Scene(scene_prim).CreateGravityMagnitudeAttr().Set(0.0)
-        PhysxSchema.PhysxSceneAPI.Apply(scene_prim).CreateTimeStepsPerSecondAttr().Set(PHYSX_HZ)
+        zero_g_scene(stage, PHYSX_HZ)
         reader.prepare(stage)
         front, thickness = BOXES[box]
         _add_back_box(stage, root, reader, side, front, thickness)

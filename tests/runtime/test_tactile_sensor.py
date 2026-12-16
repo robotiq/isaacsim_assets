@@ -27,17 +27,16 @@ from pxr import PhysxSchema, Usd, UsdPhysics, UsdShade
 from _contacts import ContactReader
 from _cube import CUBE_PATH, add_fixed_cube, load_preset
 from _scene import REPO, engine_for, load_gripper, move_to, step
-from _tactile import COLS, FINGERTIPS, GRIPPERS, ROWS, SIDES, TactilePlot, sensor_variants
+from _tactile import (COLS, FINGERTIPS, FORCE_ACTIVE_N, GRIPPERS, PHYSX_HZ, ROWS, SETTLE_FRAMES, SIDES, TactilePlot,
+                      sensor_variants, zero_g_scene)
 from tactile import ContactPointReader, EffectiveTactile, RaycastTactile, make_tactile_sensor, markers_path
 from tactile.effective_response import GAMMA, effective_response, pad_plane
 
 DRIVEN = "finger_joint"
 PADS = {"left": "left_fingertip", "right": "right_fingertip"}
 TARGET = 0.8  # rad, full close: beyond the box
-SETTLE_FRAMES = 30
 HOLD_FRAMES = 60
 SAMPLE_FRAMES = 20
-PHYSX_HZ = 1000  # as the fixed-cube test
 BOX_MASS = 0.1  # kg, the free box (zero gravity: it only sets the box's inertia)
 EFFORTS = (5.0, 20.0)  # finger_joint max effort for the weak / strong grip (stock: 26 / 24 parallel grip on the 2F-85 / 2F-140, 16.5 compliant, 15-25 Newton)
 
@@ -131,7 +130,6 @@ def _at_60hz(gripper: str, sensor: str, *params, hz: int = 60):
 DEFAULT_RATE_CASES = [_at_60hz(g, s, obj) for g in GRIPPERS for s in SENSORS for obj in ("free", "kinematic")]
 FAST_CLOSE_CASES = [_at_60hz(g, s, hz, hz=hz) for g in GRIPPERS for s in SENSORS for hz in (60, 240)]
 
-FORCE_ACTIVE_N = 0.1  # a taxel "carries force" above this
 PAD_MIN_N = 1.0  # each pad pushes at least this hard on the box
 FOOTPRINT_MARGIN = 0.0025  # m: taxels this close to the box edge are not judged as covered
 CLEAR_SHARE = 0.05  # at most this share of the force is on taxels clear of the box
@@ -213,10 +211,7 @@ def _load(simulation_app, view, gripper: str, sensor: str, physics: str, hz: int
             UsdPhysics.RigidBodyAPI.Apply(prim)
             UsdPhysics.MassAPI.Apply(prim).CreateMassAttr().Set(BOX_MASS)
             PhysxSchema.PhysxRigidBodyAPI.Apply(prim).CreateSleepThresholdAttr().Set(0.0)  # keep reporting contacts
-        scene_prim = next(p for p in stage.Traverse() if p.IsA(UsdPhysics.Scene))
-        UsdPhysics.Scene(scene_prim).CreateGravityMagnitudeAttr().Set(0.0)  # the box floats until squeezed
-        if hz and engine == "physx":
-            PhysxSchema.PhysxSceneAPI.Apply(scene_prim).CreateTimeStepsPerSecondAttr().Set(hz)
+        zero_g_scene(stage, hz if engine == "physx" else None)  # the box floats until squeezed
         root = f"/World/Gripper/{gripper}"
         contacts = ContactReader(gripper, root, CUBE_PATH, engine)
         contacts.prepare(stage)

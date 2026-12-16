@@ -1,6 +1,6 @@
 import pytest
 
-from tactile.readers import split_hits, taxel_depth_mm
+from tactile.readers import MM_PER_M, split_hits, taxel_depth_mm
 
 STANDOFF = 0.02
 HALF = 0.002
@@ -12,7 +12,7 @@ BOX = "/World/Box"
 
 def at(mm_behind_face: float) -> float:
     """Ray distance of a surface this far behind the pad face (negative: in front of it)."""
-    return STANDOFF + HALF - mm_behind_face / 1000.0
+    return STANDOFF + HALF - mm_behind_face / MM_PER_M
 
 
 def depth(objects, finger=(at(FINGER_BACK_MM),)):
@@ -59,9 +59,14 @@ def test_the_first_surface_past_the_finger_sets_the_depth():
     assert depth([at(0.5), at(2.0)]) == pytest.approx(2.0)
 
 
-def test_the_last_finger_surface_is_the_boundary():
-    finger = (at(FINGER_BACK_MM + 6.0), at(FINGER_BACK_MM))
-    assert depth([at(FINGER_BACK_MM + 3.0)], finger) == 0.0
+def test_the_first_finger_surface_is_the_boundary():
+    finger = (at(FINGER_BACK_MM), at(FINGER_BACK_MM - 2.0))
+    assert depth([at(FINGER_BACK_MM + 5.0)], finger) == 0.0
+
+
+def test_a_firm_grip_past_a_front_finger_piece_reads_its_depth():
+    finger = (at(FINGER_BACK_MM), at(2.0))
+    assert depth([at(3.5)], finger) == pytest.approx(3.5)
 
 
 def test_ray_starting_inside_the_finger_keeps_every_object_hit():

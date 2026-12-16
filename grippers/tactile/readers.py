@@ -67,9 +67,9 @@ def taxel_depth_mm(object_distances, finger_distances, standoff: float, half: fl
     """Depth (mm) past the pad face of the nearest object hit beyond the ray's own finger, 0.0 if none.
 
     ``finger_distances``: the ray's hits on its own finger. PhysX reports where a ray enters a solid, so these
-    are the finger's back surfaces; an object hit before the last of them is behind the finger, not on the pad.
+    are the finger's back surfaces; an object hit before the first of them is behind the finger, not on the pad.
     """
-    finger_back = max(finger_distances, default=float("-inf"))
+    finger_back = min(finger_distances, default=float("-inf"))
     past_finger = [d for d in object_distances if d > finger_back]
     if not past_finger:
         return 0.0
@@ -279,7 +279,7 @@ class EffectiveTactile(TactileSensor):
             o, u, v, taxel_uv, pitch = pad_plane(pts)
             mine = [p for p in points if p.link == PAD_LINKS[side]]
             self.last_force[side] = float(sum(p.force for p in mine))
-            uv = np.array([[np.dot(p.position - o, u), np.dot(p.position - o, v)] for p in mine]).reshape(-1, 2) * 1000.0
+            uv = np.array([[np.dot(p.position - o, u), np.dot(p.position - o, v)] for p in mine]).reshape(-1, 2) * MM_PER_M
             force[side], response[side] = pad_maps(uv, self.last_force[side], taxel_uv, pitch, sigma, eta, gamma)
         return force, response
 
