@@ -1,17 +1,17 @@
 {
   "version": 1,
   "scope": "Robotiq_2F_85",
-  "input_hash": "b0c071be16f4cdb09749459e2178aaef5f81239ad4096bfc8d35f76956cf5810",
-  "commit": "14a75e6f21508796ac2d52affe5f76c1a8217e86",
-  "author": "e.barnett@robotiq.com",
-  "date": "2026-12-16T03:35:58Z",
+  "input_hash": "7f9554dfd324faf712ce2b5c9ebf0c346d07cb80ad91a30a1e6e624625036a80",
+  "commit": "3465066f56f6b3b95e4d4964ee782a7c01687db7",
+  "author": "j.longval@robotiq.com",
+  "date": "2026-12-16T15:12:36Z",
   "environment": {
     "isaac_sim": "6.2.0-rc.14+release.52805.02189a84.gl",
     "gpu": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 580.196.07",
-    "os": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39"
+    "os": "Linux-6.14.0-1020-oem-x86_64-with-glibc2.39"
   },
   "result": {
-    "passed": 79,
+    "passed": 83,
     "failed": 0,
     "errors": 0,
     "xfailed": 5,
@@ -68,6 +68,10 @@
       "tests.runtime.test_gripper_ros2::test_gripper_ros2[Robotiq_2F_85-Newton_parallel_grip]": "passed",
       "tests.runtime.test_gripper_ros2::test_gripper_ros2[Robotiq_2F_85-Physx_compliant]": "passed",
       "tests.runtime.test_gripper_ros2::test_gripper_ros2[Robotiq_2F_85-Physx_parallel_grip]": "passed",
+      "tests.runtime.test_tactile_back_contact::test_raycast_ignores_back_contact[Robotiq_2F_85-left-holding_the_ray_start]": "passed",
+      "tests.runtime.test_tactile_back_contact::test_raycast_ignores_back_contact[Robotiq_2F_85-left-thin_between_ray_start_and_finger]": "passed",
+      "tests.runtime.test_tactile_back_contact::test_raycast_ignores_back_contact[Robotiq_2F_85-right-holding_the_ray_start]": "passed",
+      "tests.runtime.test_tactile_back_contact::test_raycast_ignores_back_contact[Robotiq_2F_85-right-thin_between_ray_start_and_finger]": "passed",
       "tests.runtime.test_tactile_sensor::test_effective_response_matches_eq1[Robotiq_2F_85-Newton_compliant]": "passed",
       "tests.runtime.test_tactile_sensor::test_effective_response_matches_eq1[Robotiq_2F_85-Newton_parallel_grip]": "passed",
       "tests.runtime.test_tactile_sensor::test_effective_response_matches_eq1[Robotiq_2F_85-Physx_compliant]": "passed",
