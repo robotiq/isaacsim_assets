@@ -1,7 +1,8 @@
 #usda 1.0
 (
     # Engine-neutral physics deltas of the Stroke100 variant (UsdPhysics only): finger travel 50 mm,
-    # the Stroke100 base / finger mass properties (from its CAD assembly, like the stroke-50 ones), and each tip's
+    # the Stroke100 base / finger mass properties (from its CAD assembly, the base brought to the weighed
+    # 1075.47 g with Flat_Overmolded tips, like the stroke-50 ones), and each tip's
     # centre of mass 25 mm further out. Everything else is the stroke-50 value (drives, forces: the
     # datasheet is the same; tip masses: the same tips). Sublayered by the Stroke100
     # PhysX / Newton payloads, so it only composes under a Physics variant.
@@ -23,8 +24,8 @@ over "Robotiq_Hand_E" (
         over "base_link"
         {
             point3f physics:centerOfMass = (0.00024, 3e-05, 0.050102)
-            float3 physics:diagonalInertia = (0.000612714, 0.00103379, 0.00123894)
-            float physics:mass = 0.912136
+            float3 physics:diagonalInertia = (0.000583835, 0.000985064, 0.00118054)
+            float physics:mass = 0.869144
             quatf physics:principalAxes = (0.000695, -0.711817, -0.00164, 0.702363)
         }
 
