@@ -128,27 +128,35 @@ NEWTON_NCONMAX = int(os.environ.get("TELEOP_NEWTON_NCONMAX", "512"))
 NEWTON_NJMAX = int(os.environ.get("TELEOP_NEWTON_NJMAX", "2400"))
 
 
+def _newton_stage():
+    """Newton's simulation stage, or None when the run is not on Newton.
+
+    Asks Newton rather than PHYSICS: the gripper variant and the physics engine
+    are chosen separately -- the engine comes from the experience
+    (isaac-sim.newton.sh) -- so asking Newton itself is the only honest test.
+    On PhysX the extension is not loaded.
+    """
+    try:
+        import isaacsim.physics.newton as newton_ext
+
+        return newton_ext.acquire_stage()
+    except Exception:
+        return None
+
+
 def _raise_newton_contact_limit():
     """Give the MJWarp solver room for the props, before its buffers are sized.
 
-    Gated on being able to acquire a Newton stage rather than on PHYSICS: the
-    gripper variant and the physics engine are chosen separately -- the engine
-    comes from the experience (isaac-sim.newton.sh) -- so asking Newton itself
-    is the only honest test. On PhysX the extension is not loaded and this is
-    a no-op.
+    A no-op when the run is not on Newton (_newton_stage).
 
     Ordering matters. It has to run after the engine is on Newton, because
     switching resets the stage and discards earlier edits, and before play,
     because that is when the buffers are allocated.
     """
-    try:
-        import isaacsim.physics.newton as newton_ext
-    except Exception:
+    ns = _newton_stage()
+    if ns is None:
         return "not a Newton run; contact limit untouched"
     try:
-        ns = newton_ext.acquire_stage()
-        if ns is None:
-            return "Newton stage not acquired; contact limit left at default"
         cfg = ns.cfg.solver_cfg
         if not hasattr(cfg, "nconmax"):
             # Isaac Sim 6.2: before the first init the config is still the
@@ -232,7 +240,7 @@ def _select_sensor(stage):
             continue
         vset.SetVariantSelection(want)
         notes.append("%s -> %r" % (name, want))
-    if SENSORSIM == "EffectiveResponse" and not PHYSICS.startswith("Newton"):
+    if SENSORSIM == "EffectiveResponse" and _newton_stage() is None:
         try:
             from pxr import Usd
 

@@ -70,12 +70,12 @@ try:
         sys.path.insert(0, PKG)
     for m in [m for m in sys.modules if m == "tactile" or m.startswith("tactile.")]:
         del sys.modules[m]  # pick up edits to the package
-    from tactile import find_tactile_root, show_tactile_plot
+    from tactile import PAD_LINKS, find_tactile_root, show_tactile_plot
 
     stage = omni.usd.get_context().get_stage()
     root = find_tactile_root(stage)
     from pxr import PhysxSchema
-    pads = [stage.GetPrimAtPath(root + "/" + n) for n in ("left_fingertip", "right_fingertip")] if root else []
+    pads = [stage.GetPrimAtPath(f"{root}/{n}") for n in PAD_LINKS.values()] if root else []
     was_ready = all(p.HasAPI(PhysxSchema.PhysxContactReportAPI) for p in pads)  # before the plot enables them
     shown = show_tactile_plot(stage, QUANTITY, root)
     if shown is None:

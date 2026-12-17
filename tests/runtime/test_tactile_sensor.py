@@ -543,13 +543,17 @@ def test_effective_rigid_pad(simulation_app, view, gripper: str) -> None:
     _assert_pad_forces(MODELS["effective"], sq, "effective rigid pad")
 
 
+def _open_asset(gripper: str) -> tuple[Usd.Stage, Usd.Prim, str]:
+    """(stage, default prim, TSF fingertip variant) of the gripper's asset alone, outside the simulated stage."""
+    asset = Usd.Stage.Open(str(REPO / "grippers" / gripper / f"{gripper}.usda"))
+    return asset, asset.GetDefaultPrim(), FINGERTIPS[gripper][0]
+
+
 @pytest.mark.parametrize("gripper", _cases())
 def test_sensorsim_variants(simulation_app, gripper: str) -> None:
     """The two methods are variants: Raycast (compliant pad, ray parameters) and EffectiveResponse
     (rigid pad), both tagging the shared taxel grid with their method and the Eq. 1 parameters."""
-    asset = Usd.Stage.Open(str(REPO / "grippers" / gripper / f"{gripper}.usda"))
-    prim = asset.GetDefaultPrim()
-    tsf = FINGERTIPS[gripper][0]
+    asset, prim, tsf = _open_asset(gripper)
     for other in set(prim.GetVariantSet("Fingertip").GetVariantNames()) - {tsf}:
         prim.GetVariantSet("Fingertip").SetVariantSelection(other)
         assert "SensorSim" not in prim.GetVariantSets().GetNames(), f"SensorSim should only exist under {tsf}"
@@ -581,9 +585,7 @@ def test_sensorsim_variants(simulation_app, gripper: str) -> None:
 def test_tactile_plot_helpers(simulation_app, gripper: str) -> None:
     """``find_tactile_root`` finds the gripper only with a sensor selected. ``show_tactile_plot`` keeps one plot,
     and closes it when the stage has no sensor. On the asset alone, nothing is simulated."""
-    asset = Usd.Stage.Open(str(REPO / "grippers" / gripper / f"{gripper}.usda"))
-    prim = asset.GetDefaultPrim()
-    tsf = FINGERTIPS[gripper][0]
+    asset, prim, tsf = _open_asset(gripper)
     fingertips = prim.GetVariantSet("Fingertip")
     try:
         for other in set(fingertips.GetVariantNames()) - {tsf}:
@@ -603,6 +605,7 @@ def test_tactile_plot_helpers(simulation_app, gripper: str) -> None:
         assert first._sub is None, "the replaced plot still updates"
 
         prim.GetVariantSet("SensorSim").SetVariantSelection("None")
+        assert find_tactile_root(asset) is None, "no tactile root expected with SensorSim=None"
         assert show_tactile_plot(asset) is None
         assert getattr(carb, PLOT_SLOT) is None and second._sub is None, "the old plot stays up without a sensor"
         assert not close_tactile_plot(), "nothing left to close"
