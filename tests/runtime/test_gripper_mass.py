@@ -5,7 +5,7 @@ and sum the mass of its rigid bodies. The total must be the CAD assembly's mass 
 coupling, which the asset does not model. Where the CAD falls short, measured or assumed
 values replace it:
 
-- 2F pads: the overmold or silicone at 1200 kg/m3 (the CAD gives them the aluminium's density);
+- 2F pads: the NBR overmold at 1230 kg/m3, the silicone at 1450 kg/m3 (the CAD gives them the aluminium's density);
 - TSF-85 sensors at 28.79 g, TSF-140 sensors at a weighed 49.48 g;
 - Hand-E brake at 80 g;
 - Hand-E tips: Std, Flat_Overmolded and Extender weighed, Bin_Picking estimated (no CAD);
@@ -32,9 +32,9 @@ from _scene import REPO
 # CAD assembly's mass, read in the CAD tool, with the substitutions of the docstring; no CAD export is committed to
 # re-derive them (issue #190).
 CAD_MASS = {
-    ("Robotiq_2F_85", ""): {"Standard": 0.7929, "Tactile_TSF85": 0.815772},
+    ("Robotiq_2F_85", ""): {"Standard": 0.793077, "Tactile_TSF85": 0.815772},
     ("Robotiq_2F_140", ""): {
-        "Flat_Overmolded": 0.891474, "Silicone": 0.888499, "V_Groove": 0.902559, "Tactile_TSF140": 0.925597,
+        "Flat_Overmolded": 0.891845, "Silicone": 0.889896, "V_Groove": 0.902559, "Tactile_TSF140": 0.925597,
     },
     ("Robotiq_Hand_E", "Stroke50"): {
         "Std": 0.964295, "Flat_Overmolded": 0.966215, "Support": 0.958755, "Extender": 0.996015, "Bin_Picking": 0.956015,

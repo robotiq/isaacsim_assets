@@ -8,8 +8,8 @@
     # PhysX tip colliders live in Robotiq_2F_85_physx_common_physics.usda.
     #
     # The tip's mass properties, per "Fingertip" variant:
-    # - Standard: the overmolded pad part of the gripper's CAD, with the overmold at 1200 kg/m3 (the CAD
-    #   gives it the aluminium insert's density);
+    # - Standard: the overmolded pad part of the gripper's CAD, with the NBR overmold at 1230 kg/m3 (the
+    #   CAD gives it the aluminium insert's density);
     # - Tactile_TSF85: 28.79 g per TSF-85, with its (non-removable) cable; CoM and inertia from the sensor
     #   case mesh at uniform density. The USB hub and cable clamps are not modelled: they mount on either
     #   side of the gripper.
@@ -41,20 +41,20 @@ over "Robotiq_2F_85" (
                     prepend apiSchemas = ["PhysicsMassAPI"]
                 )
                 {
-                    point3f physics:centerOfMass = (1.22256e-09, -0.0496268, 0.125819)
-                    float3 physics:diagonalInertia = (8.3394e-07, 2.43102e-06, 2.74756e-06)
-                    float physics:mass = 0.0173541
-                    quatf physics:principalAxes = (0.550559, 0.443717, -0.443716, 0.55056)
+                    point3f physics:centerOfMass = (1.21636e-09, -0.0496136, 0.125842)
+                    float3 physics:diagonalInertia = (8.39978e-07, 2.44579e-06, 2.76532e-06)
+                    float physics:mass = 0.0174426
+                    quatf physics:principalAxes = (0.550337, 0.443992, -0.443991, 0.550338)
                 }
 
                 over "right_fingertip" (
                     prepend apiSchemas = ["PhysicsMassAPI"]
                 )
                 {
-                    point3f physics:centerOfMass = (-1.22256e-09, 0.0496268, 0.125819)
-                    float3 physics:diagonalInertia = (8.3394e-07, 2.43102e-06, 2.74756e-06)
-                    float physics:mass = 0.0173541
-                    quatf physics:principalAxes = (0.550559, -0.443717, 0.443716, 0.55056)
+                    point3f physics:centerOfMass = (-1.21636e-09, 0.0496136, 0.125842)
+                    float3 physics:diagonalInertia = (8.39978e-07, 2.44579e-06, 2.76532e-06)
+                    float physics:mass = 0.0174426
+                    quatf physics:principalAxes = (0.550337, -0.443992, 0.443991, 0.550338)
                 }
             }
         }
