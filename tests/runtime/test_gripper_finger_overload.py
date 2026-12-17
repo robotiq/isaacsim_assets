@@ -49,9 +49,9 @@ REST_DRIFT = math.radians(0.1)
 
 # (direction name, sign of the push along the finger's local Y, forces in N)
 PUSHES = (("close", 1.0, (100.0, 200.0)), ("open", -1.0, (30.0, 100.0, 300.0)))
-# Still broken (#127): the 2F-140 blows up at 300 N (inner knuckle angles in the millions of
-# degrees), also with the inner finger limits of #174. Strict, so a fix turns it into a
-# failure to un-mark.
+# Still broken (#127): the 2F-140 at 300 N blows up (inner knuckle angles in the millions of
+# degrees), also with the inner finger limits of #174, or holds just under MAX_KNUCKLE,
+# depending on grams of fingertip mass. Not strict: a pass here is no fix.
 KNOWN_BROKEN = {
     ("Robotiq_2F_140", "open", 300.0),
 }
@@ -59,7 +59,7 @@ CASES = [
     pytest.param(
         g, d, sign, f,
         id=f"{g}-{d}-{int(f)}N",
-        marks=pytest.mark.xfail(strict=True, reason="#127: still breaks with the #174 limits")
+        marks=pytest.mark.xfail(strict=False, reason="#127: breaks or not on grams of fingertip mass")
         if (g, d, f) in KNOWN_BROKEN else (),
     )
     for g in ("Robotiq_2F_85", "Robotiq_2F_140")
