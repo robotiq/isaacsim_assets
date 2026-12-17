@@ -8,7 +8,7 @@ values replace it:
 - 2F pads: the NBR overmold at 1230 kg/m3, the silicone at 1450 kg/m3 (the CAD gives them the aluminium's density);
 - TSF-85 sensors at 28.79 g, TSF-140 sensors at a weighed 49.48 g;
 - Hand-E brake at 80 g;
-- Hand-E tips: Std, Flat_Overmolded and Extender weighed, Bin_Picking estimated (no CAD);
+- Hand-E tips: Std, Flat_Overmolded and Extender weighed, Support and Bin_Picking from the CAD;
 - Hand-E C10: the whole gripper with its stepped tips weighed (64 g below the CAD parts' sum), the stepped
   tip weighed; the extender at the manual's figure.
 
@@ -37,10 +37,10 @@ CAD_MASS = {
         "Flat_Overmolded": 0.891845, "Silicone": 0.889896, "V_Groove": 0.902559, "Tactile_TSF140": 0.925597,
     },
     ("Robotiq_Hand_E", "Stroke50"): {
-        "Std": 0.964295, "Flat_Overmolded": 0.966215, "Support": 0.958755, "Extender": 0.996015, "Bin_Picking": 0.956015,
+        "Std": 0.964295, "Flat_Overmolded": 0.966215, "Support": 0.958755, "Extender": 0.996015, "Bin_Picking": 1.015215,
     },
     ("Robotiq_Hand_E", "Stroke100"): {
-        "Std": 1.116542, "Flat_Overmolded": 1.118462, "Support": 1.111002, "Extender": 1.148262, "Bin_Picking": 1.108262,
+        "Std": 1.116542, "Flat_Overmolded": 1.118462, "Support": 1.111002, "Extender": 1.148262, "Bin_Picking": 1.167462,
     },
     ("Robotiq_Hand_E_C10", ""): {"Stepped": 1.58127, "Extender": 1.76149, "Flipped": 1.58127},
 }

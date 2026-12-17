@@ -141,9 +141,9 @@ BASE_100 = dict(mass=0.912136, com=(0.00024, 3e-05, 0.050102), diag=(0.000612714
                 axes=(0.000695, -0.711817, -0.00164, 0.702363))
 STUB_100 = dict(mass=0.082013, com=(-0.014293, -0.027338, 0.092241), diag=(2.43257e-06, 3.24677e-05, 3.32028e-05),
                 axes=(0.505199, 0.494692, -0.502221, -0.497823))
-# Fingertip mass (kg) per tip: weighed (Std, Flat_Overmolded, Extender) or from the CAD (Support). Bin_Picking has neither:
-# its mesh at the density of aluminium 7075 (2810 kg/m^3). CoM and inertia: the tip mesh at uniform density.
-TIP_MASS = {"std": 0.02019, "flat_overmolded": 0.02115, "support": 0.01742, "extender": 0.03605, "binpick": 0.01605}
+# Fingertip mass (kg) per tip: weighed (Std, Flat_Overmolded, Extender) or from the CAD (Support, Bin_Picking: 17-4 PH
+# stainless steel, 45.6 and 45.7 g for its two parts, here their mean). CoM and inertia: the tip mesh at uniform density.
+TIP_MASS = {"std": 0.02019, "flat_overmolded": 0.02115, "support": 0.01742, "extender": 0.03605, "binpick": 0.04565}
 QCODE = "Q1340324"  # Wikidata Q-code SimReady SR.003 requires; same gripper concept as the 2F-85 / 2F-140
 GRIP_FRAME_Z = 0.13  # m, provisional TCP between the pads
 PAD_WIDTH = 0.0198  # m, fingertip pad width along X (GR.003 grip-line length), Std tips
