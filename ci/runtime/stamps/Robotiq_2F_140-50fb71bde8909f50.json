@@ -1,20 +1,20 @@
 {
   "version": 1,
   "scope": "Robotiq_2F_140",
-  "input_hash": "36bc6abd71a62d06dedd67cce21ec7829a233f32c7b10c610f64e7ed9a599948",
-  "commit": "3465066f56f6b3b95e4d4964ee782a7c01687db7",
-  "author": "j.longval@robotiq.com",
-  "date": "2026-12-16T15:25:28Z",
+  "input_hash": "50fb71bde8909f50d5c400632dcfbe19985ac79d669a53cd5c82532831637171",
+  "commit": "a37d879aef45571e5380312a12a1d390ca4631ad",
+  "author": "e.barnett@robotiq.com",
+  "date": "2026-12-17T23:41:48Z",
   "environment": {
     "isaac_sim": "6.2.0-rc.14+release.52805.02189a84.gl",
     "gpu": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 580.196.07",
-    "os": "Linux-6.14.0-1020-oem-x86_64-with-glibc2.39"
+    "os": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39"
   },
   "result": {
-    "passed": 88,
+    "passed": 89,
     "failed": 0,
     "errors": 0,
-    "xfailed": 8,
+    "xfailed": 7,
     "skipped": 0,
     "tests": {
       "tests.runtime.test_gripper_close::test_gripper_closes[Robotiq_2F_140-Newton_compliant]": "passed",
@@ -24,7 +24,7 @@
       "tests.runtime.test_gripper_finger_overload::test_gripper_finger_overload[Robotiq_2F_140-close-100N]": "passed",
       "tests.runtime.test_gripper_finger_overload::test_gripper_finger_overload[Robotiq_2F_140-close-200N]": "passed",
       "tests.runtime.test_gripper_finger_overload::test_gripper_finger_overload[Robotiq_2F_140-open-100N]": "passed",
-      "tests.runtime.test_gripper_finger_overload::test_gripper_finger_overload[Robotiq_2F_140-open-300N]": "xfailed",
+      "tests.runtime.test_gripper_finger_overload::test_gripper_finger_overload[Robotiq_2F_140-open-300N]": "passed",
       "tests.runtime.test_gripper_finger_overload::test_gripper_finger_overload[Robotiq_2F_140-open-30N]": "passed",
       "tests.runtime.test_gripper_fixed_cube::test_compliant_gripper_closes_on_fixed_cube[Robotiq_2F_140-Newton_compliant]": "passed",
       "tests.runtime.test_gripper_fixed_cube::test_compliant_gripper_closes_on_fixed_cube[Robotiq_2F_140-Physx_compliant]": "passed",
