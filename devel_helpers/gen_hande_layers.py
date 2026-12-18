@@ -144,14 +144,14 @@ STUB_100 = dict(mass=0.082013, com=(-0.014293, -0.027338, 0.092241), diag=(2.432
 # stainless steel, 45.6 and 45.7 g for its two parts, here their mean). CoM and inertia: the tip mesh at uniform density.
 TIP_MASS = {"std": 0.02019, "flat_overmolded": 0.02115, "support": 0.01742, "extender": 0.03605, "binpick": 0.04565}
 # Gripper weighed with a tip pair, no coupling (kg): the base takes the rest, with the CAD's centre of mass and its inertia
-# scaled by the same ratio (the CAD base is 39 g heavier on Stroke50, 43 g on Stroke100).
+# scaled by the same ratio (the CAD base is 39 g heavier on Stroke50, 43 g on Stroke100). Both units have their brake:
+# the weighing replaces the CAD's brake mass.
 WEIGHED = {"s50": (0.92527, "std"), "s100": (1.07547, "flat_overmolded")}
 
 
 def weighed_base(cad, stub, stroke):
     total, tip = WEIGHED[stroke]
-    mass = round(total - 2 * (stub["mass"] + TIP_MASS[tip]), 6)
-    return dict(cad, mass=mass, diag=tuple(float(f"{d * mass / cad['mass']:.6g}") for d in cad["diag"]))
+    return mp.rescaled(cad, round(total - 2 * (stub["mass"] + TIP_MASS[tip]), 6))
 
 
 TIP_NAME = {k: v for k, v, _ in TIPS}

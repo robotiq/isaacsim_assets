@@ -1,4 +1,4 @@
-"""The grippers weigh what their CAD weighs.
+"""The grippers weigh what they should.
 
 For each gripper, Stroke, Fingertip and Physics variant: compose the asset (no simulation)
 and sum the mass of its rigid bodies. The total must be the CAD assembly's mass without the
@@ -31,7 +31,7 @@ from _scene import REPO
 # its default Stroke and each first Fingertip is the default: the metadata check below relies on this order. Each is the
 # CAD assembly's mass, read in the CAD tool, with the substitutions of the docstring; no CAD export is committed to
 # re-derive them (issue #190).
-CAD_MASS = {
+EXPECTED_MASS = {
     ("Robotiq_2F_85", ""): {"Standard": 0.793077, "Tactile_TSF85": 0.815772},
     ("Robotiq_2F_140", ""): {
         "Flat_Overmolded": 0.891845, "Silicone": 0.889896, "V_Groove": 0.902559, "Tactile_TSF140": 0.925597,
@@ -48,8 +48,8 @@ MASS_TOL = 1e-5  # kg: the rounding of the authored values
 PHYSICS_2F = ("Physx_parallel_grip", "Physx_compliant", "Newton_parallel_grip", "Newton_compliant")
 PHYSICS = {"Robotiq_2F_85": PHYSICS_2F, "Robotiq_2F_140": PHYSICS_2F,
            "Robotiq_Hand_E": ("PhysX", "Newton"), "Robotiq_Hand_E_C10": ("PhysX", "Newton")}
-CASES = [(g, s, t, p) for (g, s), tips in CAD_MASS.items() for t in tips for p in PHYSICS[g]]
-TIP_CASES = [(g, s, t) for (g, s), tips in CAD_MASS.items() for t in tips]
+CASES = [(g, s, t, p) for (g, s), tips in EXPECTED_MASS.items() for t in tips for p in PHYSICS[g]]
+TIP_CASES = [(g, s, t) for (g, s), tips in EXPECTED_MASS.items() for t in tips]
 # Fingertip variants whose left and right tips are two different parts, not one mirrored or turned
 ASYMMETRIC_TIPS = {"Bin_Picking"}
 
@@ -99,7 +99,7 @@ def _check_pair(left: Usd.Prim, right: Usd.Prim) -> None:
 
 
 @pytest.mark.parametrize(("gripper", "stroke", "fingertip", "physics"), CASES, ids=_ids(CASES))
-def test_gripper_mass_matches_cad(simulation_app, gripper: str, stroke: str, fingertip: str, physics: str) -> None:
+def test_gripper_mass_matches_expected(simulation_app, gripper: str, stroke: str, fingertip: str, physics: str) -> None:
     stage = _compose(gripper, stroke, fingertip, physics)
     bodies = _bodies(stage)
     for name, body in bodies.items():
@@ -107,12 +107,12 @@ def test_gripper_mass_matches_cad(simulation_app, gripper: str, stroke: str, fin
         if name.startswith("left_") and not (name == "left_fingertip" and fingertip in ASYMMETRIC_TIPS):
             _check_pair(body, bodies["right_" + name[len("left_"):]])
     mass = sum(b.GetAttribute("physics:mass").Get() for b in bodies.values())
-    expected = CAD_MASS[(gripper, stroke)][fingertip]
+    expected = EXPECTED_MASS[(gripper, stroke)][fingertip]
     assert abs(mass - expected) < MASS_TOL, (
-        f"{gripper} {stroke} {fingertip} {physics}: the bodies weigh {mass:.6f} kg, the CAD {expected:.6f} kg"
+        f"{gripper} {stroke} {fingertip} {physics}: the bodies weigh {mass:.6f} kg, expected {expected:.6f} kg"
     )
-    default = next(iter(CAD_MASS[(gripper, stroke)]))
-    if fingertip != default or (gripper, stroke) != next(k for k in CAD_MASS if k[0] == gripper):
+    default = next(iter(EXPECTED_MASS[(gripper, stroke)]))
+    if fingertip != default or (gripper, stroke) != next(k for k in EXPECTED_MASS if k[0] == gripper):
         return
     meta = Sdf.Layer.FindOrOpen(str(REPO / "grippers" / gripper / f"{gripper}.usda")).customLayerData
     assert abs(meta["SimReady_Metadata"]["mass"] - mass) < MASS_TOL, (

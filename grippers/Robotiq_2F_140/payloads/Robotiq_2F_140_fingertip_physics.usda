@@ -8,8 +8,9 @@
     # PhysX tip colliders live in Robotiq_2F_140_physx_common_physics.usda.
     #
     # The tip's mass properties, per "Fingertip" variant, at the open pose:
-    # - Flat_Overmolded, Silicone, V_Groove: the pad part of the gripper's CAD, with the NBR overmold at
-    #   1230 kg/m3 and the silicone at 1450 kg/m3 (the CAD gives them the aluminium insert's density);
+    # - Flat_Overmolded, Silicone, V_Groove: the pad part of the gripper's CAD, with the NBR 80A overmold at
+    #   1230 kg/m3 and the 60A silicone at 1450 kg/m3, from Robotiq's material specs (the CAD gives them the
+    #   aluminium insert's density);
     # - Tactile_TSF140: a TSF-140 weighed with its (non-removable) cable, 49.48 g; CoM and inertia from
     #   the sensor mesh at uniform density. The USB hub and cable clamps are not modelled: they mount on
     #   either side of the gripper.
