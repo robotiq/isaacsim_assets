@@ -6,7 +6,7 @@ coupling, which the asset does not model. Where the CAD falls short, measured or
 values replace it:
 
 - 2F pads: the NBR overmold at 1230 kg/m3, the silicone at 1450 kg/m3 (the CAD gives them the aluminium's density);
-- TSF-85 sensors at 28.79 g, TSF-140 sensors at a weighed 49.48 g;
+- TSF-85 sensors at a weighed 28.79 g, TSF-140 sensors at Robotiq's 43.975 g (current version);
 - Hand-E: weighed with Std tips (Stroke50, 39 g below the CAD) and Flat_Overmolded tips (Stroke100, 43 g below);
 - Hand-E tips: Std, Flat_Overmolded and Extender weighed, Support and Bin_Picking from the CAD;
 - Hand-E C10: the whole gripper with its stepped tips weighed (64 g below the CAD parts' sum), the stepped
@@ -34,7 +34,7 @@ from _scene import REPO
 EXPECTED_MASS = {
     ("Robotiq_2F_85", ""): {"Standard": 0.793077, "Tactile_TSF85": 0.815772},
     ("Robotiq_2F_140", ""): {
-        "Flat_Overmolded": 0.891845, "Silicone": 0.889896, "V_Groove": 0.902559, "Tactile_TSF140": 0.925597,
+        "Flat_Overmolded": 0.891845, "Silicone": 0.889896, "V_Groove": 0.902559, "Tactile_TSF140": 0.914587,
     },
     ("Robotiq_Hand_E", "Stroke50"): {
         "Std": 0.92527, "Flat_Overmolded": 0.92719, "Support": 0.91973, "Extender": 0.95699, "Bin_Picking": 0.97619,

@@ -11,7 +11,8 @@
     # - Flat_Overmolded, Silicone, V_Groove: the pad part of the gripper's CAD, with the NBR 80A overmold at
     #   1230 kg/m3 and the 60A silicone at 1450 kg/m3, from Robotiq's material specs (the CAD gives them the
     #   aluminium insert's density);
-    # - Tactile_TSF140: a TSF-140 weighed with its (non-removable) cable, 49.48 g; CoM and inertia from
+    # - Tactile_TSF140: 43.975 g per TSF-140 (Robotiq's figure for the current version), with its cable up
+    #   to the hub; CoM and inertia from
     #   the sensor mesh at uniform density. The USB hub and cable clamps are not modelled: they mount on
     #   either side of the gripper.
     # This layer is only sublayered by Physics variants, so it never composes under Physics = "None".
@@ -114,8 +115,8 @@ over "Robotiq_2F_140" (
                 )
                 {
                     point3f physics:centerOfMass = (1.7e-05, -0.072997, 0.16553)
-                    float3 physics:diagonalInertia = (4.40103e-06, 1.85594e-05, 2.08042e-05)
-                    float physics:mass = 0.04948
+                    float3 physics:diagonalInertia = (3.91138e-06, 1.64945e-05, 1.84896e-05)
+                    float physics:mass = 0.043975
                     quatf physics:principalAxes = (0.517261, 0.48283, 0.483133, -0.515654)
                 }
 
@@ -124,8 +125,8 @@ over "Robotiq_2F_140" (
                 )
                 {
                     point3f physics:centerOfMass = (-1.7e-05, 0.072997, 0.16553)
-                    float3 physics:diagonalInertia = (4.40103e-06, 1.85594e-05, 2.08042e-05)
-                    float physics:mass = 0.04948
+                    float3 physics:diagonalInertia = (3.91138e-06, 1.64945e-05, 1.84896e-05)
+                    float physics:mass = 0.043975
                     quatf physics:principalAxes = (0.515654, -0.483133, 0.48283, 0.517261)
                 }
             }
