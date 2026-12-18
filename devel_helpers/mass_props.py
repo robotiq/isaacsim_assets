@@ -65,6 +65,11 @@ def body(path, mass):
     return scaled(*part_mesh(path), mass)
 
 
+def rescaled(d, mass):
+    """The body `d` at `mass` (kg): same centre of mass and axes, its moments scaled by the same ratio."""
+    return dict(d, mass=mass, diag=tuple(float(f"{v * mass / d['mass']:.6g}") for v in d["diag"]))
+
+
 def tensor(d):
     """The inertia tensor (kg m^2, about the CoM, gripper frame) of the body `d`."""
     r = rot_of(d["axes"])

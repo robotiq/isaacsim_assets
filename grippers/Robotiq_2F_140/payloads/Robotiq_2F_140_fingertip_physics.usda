@@ -8,9 +8,11 @@
     # PhysX tip colliders live in Robotiq_2F_140_physx_common_physics.usda.
     #
     # The tip's mass properties, per "Fingertip" variant, at the open pose:
-    # - Flat_Overmolded, Silicone, V_Groove: the pad part of the gripper's CAD, with the elastomer at
-    #   1200 kg/m3 (the CAD gives it the aluminium insert's density);
-    # - Tactile_TSF140: a TSF-140 weighed with its (non-removable) cable, 49.48 g; CoM and inertia from
+    # - Flat_Overmolded, Silicone, V_Groove: the pad part of the gripper's CAD, with the NBR 80A overmold at
+    #   1230 kg/m3 and the 60A silicone at 1450 kg/m3, from Robotiq's material specs (the CAD gives them the
+    #   aluminium insert's density);
+    # - Tactile_TSF140: 43.975 g per TSF-140 (Robotiq's figure for the current version), with its cable up
+    #   to the hub; CoM and inertia from
     #   the sensor mesh at uniform density. The USB hub and cable clamps are not modelled: they mount on
     #   either side of the gripper.
     # This layer is only sublayered by Physics variants, so it never composes under Physics = "None".
@@ -40,20 +42,20 @@ over "Robotiq_2F_140" (
                     prepend apiSchemas = ["PhysicsMassAPI"]
                 )
                 {
-                    point3f physics:centerOfMass = (5.22516e-09, -0.0750376, 0.173098)
-                    float3 physics:diagonalInertia = (2.01076e-06, 1.29041e-05, 1.41736e-05)
-                    float physics:mass = 0.0324185
-                    quatf physics:principalAxes = (0.518477, 0.480813, 0.480813, -0.518477)
+                    point3f physics:centerOfMass = (5.19543e-09, -0.0750297, 0.173125)
+                    float3 physics:diagonalInertia = (2.0269e-06, 1.29798e-05, 1.4261e-05)
+                    float physics:mass = 0.032604
+                    quatf physics:principalAxes = (0.518381, 0.480917, 0.480917, -0.518381)
                 }
 
                 over "right_fingertip" (
                     prepend apiSchemas = ["PhysicsMassAPI"]
                 )
                 {
-                    point3f physics:centerOfMass = (-5.22516e-09, 0.0750376, 0.173098)
-                    float3 physics:diagonalInertia = (2.01076e-06, 1.29041e-05, 1.41736e-05)
-                    float physics:mass = 0.0324185
-                    quatf physics:principalAxes = (0.480813, 0.518477, 0.518477, -0.480813)
+                    point3f physics:centerOfMass = (-5.19543e-09, 0.0750297, 0.173125)
+                    float3 physics:diagonalInertia = (2.0269e-06, 1.29798e-05, 1.4261e-05)
+                    float physics:mass = 0.032604
+                    quatf physics:principalAxes = (0.480917, 0.518381, 0.518381, -0.480917)
                 }
             }
         }
@@ -64,20 +66,20 @@ over "Robotiq_2F_140" (
                     prepend apiSchemas = ["PhysicsMassAPI"]
                 )
                 {
-                    point3f physics:centerOfMass = (2.37589e-08, -0.0747595, 0.172424)
-                    float3 physics:diagonalInertia = (2.00755e-06, 1.26142e-05, 1.39277e-05)
-                    float physics:mass = 0.030931
-                    quatf physics:principalAxes = (0.51936, 0.479861, 0.479859, -0.519359)
+                    point3f physics:centerOfMass = (5.01419e-08, -0.074672, 0.172523)
+                    float3 physics:diagonalInertia = (2.06014e-06, 1.28861e-05, 1.42312e-05)
+                    float physics:mass = 0.0316294
+                    quatf physics:principalAxes = (0.519208, 0.480025, 0.480024, -0.519206)
                 }
 
                 over "right_fingertip" (
                     prepend apiSchemas = ["PhysicsMassAPI"]
                 )
                 {
-                    point3f physics:centerOfMass = (-2.37589e-08, 0.0747595, 0.172424)
-                    float3 physics:diagonalInertia = (2.00755e-06, 1.26142e-05, 1.39277e-05)
-                    float physics:mass = 0.030931
-                    quatf physics:principalAxes = (0.51936, -0.479861, -0.479859, -0.519359)
+                    point3f physics:centerOfMass = (-5.01419e-08, 0.074672, 0.172523)
+                    float3 physics:diagonalInertia = (2.06014e-06, 1.28861e-05, 1.42312e-05)
+                    float physics:mass = 0.0316294
+                    quatf physics:principalAxes = (0.519208, -0.480025, -0.480024, -0.519206)
                 }
             }
         }
@@ -113,8 +115,8 @@ over "Robotiq_2F_140" (
                 )
                 {
                     point3f physics:centerOfMass = (1.7e-05, -0.072997, 0.16553)
-                    float3 physics:diagonalInertia = (4.40103e-06, 1.85594e-05, 2.08042e-05)
-                    float physics:mass = 0.04948
+                    float3 physics:diagonalInertia = (3.91138e-06, 1.64945e-05, 1.84896e-05)
+                    float physics:mass = 0.043975
                     quatf physics:principalAxes = (0.517261, 0.48283, 0.483133, -0.515654)
                 }
 
@@ -123,8 +125,8 @@ over "Robotiq_2F_140" (
                 )
                 {
                     point3f physics:centerOfMass = (-1.7e-05, 0.072997, 0.16553)
-                    float3 physics:diagonalInertia = (4.40103e-06, 1.85594e-05, 2.08042e-05)
-                    float physics:mass = 0.04948
+                    float3 physics:diagonalInertia = (3.91138e-06, 1.64945e-05, 1.84896e-05)
+                    float physics:mass = 0.043975
                     quatf physics:principalAxes = (0.515654, -0.483133, 0.48283, 0.517261)
                 }
             }

@@ -156,8 +156,7 @@ def masses():
     screws = 2 * 0.3e-6  # m^3: two Y-140410-A, 0.3 cm^3 each, from the CAD
     stub_mass = SLIDER_MASS + screws * DENSITY_STEEL
     base_mass = round(WEIGHED_MASS - len(FINGERS) * (stub_mass + TIP_MASS), 6)
-    scale = base_mass / BASE_CAD["mass"]
-    base = dict(BASE_CAD, mass=base_mass, diag=tuple(float(f"{d * scale:.6g}") for d in BASE_CAD["diag"]))
+    base = mp.rescaled(BASE_CAD, base_mass)
     return {"finger": {k: body(f"finger_{k}", stub_mass) for k in FINGERS},
             "tip": {k: body(f"fingertip_stepped_{k}", TIP_MASS) for k in FINGERS},
             "base": base}
