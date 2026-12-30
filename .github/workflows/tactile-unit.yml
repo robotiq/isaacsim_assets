@@ -2,7 +2,8 @@
 # pure numpy / scipy, plus torch (CPU) for the taxel force spreading of grippers/tactile_sensors; no Isaac Sim,
 # no GPU. The runtime tests of the sensor (tests/runtime) need Isaac. Also the layer generators' mass-property
 # helpers (devel_helpers/mass_props.py: trimesh, and usd-core to read a part), the 2F-140 finger parts' geometry, and the
-# SimReady thumbnail check (ci/simready/thumbnail_black_bg.py: pillow).
+# SimReady thumbnail check (ci/simready/thumbnail_black_bg.py: pillow) and SimReady Central queries
+# (ci/simready/central.py: huggingface_hub, no network).
 name: tactile-unit
 
 on:
@@ -15,6 +16,7 @@ on:
       - 'tests/unit/**'
       - 'devel_helpers/mass_props.py'
       - 'ci/simready/thumbnail_black_bg.py'
+      - 'ci/simready/central.py'
       - 'grippers/Robotiq_2F_140/parts/**'
       - 'grippers/Robotiq_2F_140/materials/materials.usd'
       - 'grippers/Robotiq_2F_140/payloads/Robotiq_2F_140_kinematics_physics.usda'
@@ -31,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install numpy "scipy>=1.14" pytest trimesh rtree networkx usd-core pillow
+      - run: pip install numpy "scipy>=1.14" pytest trimesh rtree networkx usd-core pillow huggingface_hub
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e grippers/tactile_sensors
       - run: python -m pytest tests/unit -v

@@ -16,14 +16,14 @@ working here needs on top.
   - `ci/simready`: SimReady submission. The project skill `.claude/skills/submit-simready` runs it.
 - **Unit tests:** `python -m pytest tests/unit`, with the packages from `.github/workflows/tactile-unit.yml`. With
   uv, for example:
-  `uv run --no-project --with numpy --with 'scipy>=1.14' --with trimesh --with rtree --with networkx --with pytest --with usd-core --with pillow --with torch python -m pytest tests/unit`
+  `uv run --no-project --with numpy --with 'scipy>=1.14' --with trimesh --with rtree --with networkx --with pytest --with usd-core --with pillow --with huggingface_hub --with torch python -m pytest tests/unit`
   (keep that list in step with the workflow). The workflow's
   `pip install -e grippers/tactile_sensors` isn't needed locally: `tests/unit/conftest.py` puts the package on
   `sys.path`.
 - **Runtime tests and stamps:**
   - Use Isaac's Python (`<isaacsim>/python.sh`), with `env -u PYTHONPATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` when a
-    ROS environment is sourced. Source `<isaacsim>/setup_ros_env.sh` before stamping, and check the run reports
-    0 skipped.
+    ROS environment is sourced. Source `<isaacsim>/setup_ros_env.sh` before stamping, as CONTRIBUTING.md says, and
+    check the run reports 0 skipped.
   - Stamp one scope at a time, in the background; a run takes minutes per gripper.
   - Run nothing else memory-hungry (another Isaac session, a build) while stamping. Re-run a run that was killed.
   - Commit the stamps last, as `ci: runtime stamps`, after the final rebase.

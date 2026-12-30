@@ -12,17 +12,18 @@
 #      transparent render (ci/simready/thumbnail_black_bg.py --check)
 #      (REVIEW.004)
 #   4. `simready-validate --profile Robot-Gripper` reports 0 blocking failures
-#   5. no submission pull request is already open for the dataset (only one may
-#      be open at a time, so all grippers go in ONE run / ONE pull request)
+#   5. no submission pull request is already open for the dataset on SimReady
+#      Central (only one may be open at a time, so all grippers go in ONE run /
+#      ONE pull request)
 #   6. the version is not already listed for any of the grippers
 #   7. the Hugging Face token can write to the dataset's organisation (a
 #      read-only token would only fail at the first upload, after the benchmark)
 #
 # then stages each gripper (stage_package.sh), deletes every file type the
-# catalog's package scan rejects (SCAN.004: anything but USD, images, audio,
-# .glb, .mdl, .toml, .json, .txt), and runs `simready-manage submit` for all of
-# them: validation, the Isaac Sim benchmark, packaging with a bill of materials,
-# the Hugging Face upload and the SimReady Central pull request. It never merges.
+# catalog's package scan rejects (SCAN.004), and runs `simready-manage submit`
+# for all of them: validation, the Isaac Sim benchmark, packaging with a bill of
+# materials, the Hugging Face upload and the pull request on the SimReady Central
+# dataset (nvidia/simready-central-library). It never merges.
 #
 # Usage:
 #   ci/simready/submit.sh [options] GRIPPER [GRIPPER ...]
@@ -38,26 +39,25 @@
 # Environment:
 #   SIMREADY_DIR   the directory NVIDIA's one-time setup filled (.venv-submit,
 #                  .venv-isaac, workspace/project_config.toml). Required.
-#   OEM_CONTACT    contact written into the pull request (default:
-#                  github@robotiq.com, a shared inbox that outlives any submitter)
+#   OEM_CONTACT    contact written into the pull request (default: Robotiq's
+#                  shared inbox, below; never a personal address)
 #   COMMIT_AUTHOR_NAME / COMMIT_AUTHOR_EMAIL  Signed-off-by identity
 #                  (default: git config user.name / user.email)
-#   GITHUB_TOKEN   write access to NVIDIA-Omniverse/simready-central. If unset,
-#                  taken from `gh auth token` or ~/.config/gh/hosts.yml.
 #   ISAAC_LOCK     path to isaac_lock.sh; when present, the benchmark queues for
 #                  the single Isaac Sim instead of starting next to another one.
 #
-# Hugging Face credentials come from `hf auth login` (~/.cache/huggingface).
+# Hugging Face credentials come from `hf auth login` (~/.cache/huggingface): the
+# same login uploads the packages and opens the pull request.
 # See ci/simready/README.md for the full procedure.
 set -euo pipefail
 
 DATASET="Robotiq-Official/simready-assets"
-CENTRAL="https://github.com/NVIDIA-Omniverse/simready-central"
-CENTRAL_REPO="NVIDIA-Omniverse/simready-central"
+CENTRAL_REPO="nvidia/simready-central-library"
+CENTRAL="https://huggingface.co/datasets/$CENTRAL_REPO"
 PROFILE="Robot-Gripper"
 LICENSE_ID="cc-by-4.0"
 OEM_ORG="Robotiq"
-ALLOWED_EXT='usd|usda|usdc|usdz|png|jpg|jpeg|exr|hdr|tif|tiff|tga|bmp|webp|wav|ogg|mp3|flac|glb|mdl|toml|json|txt'
+ALLOWED_EXT='usd|usda|usdc|png|jpg|jpeg|exr|glb|m4a|mp3|wav|mdl|toml|json|txt|csv|ies'
 
 VERSION="$(date +%Y.%m.%d)"
 DRY_RUN=0 OPEN_PR=1 ALLOW_THUMB=0
@@ -120,7 +120,8 @@ done
 
 step "4. simready-validate --profile $PROFILE (0 blocking)"
 for g in "${GRIPPERS[@]}"; do
-  out=$(mktemp)
+  # simready-validate 2026.10 refuses to write over an existing (empty) file.
+  outdir=$(mktemp -d); out="$outdir/results.json"
   "$VENV/bin/simready-validate" --profile "$PROFILE" --output "$out" "grippers/$g/$g.usda" >/dev/null 2>&1 || true
   "$PY" - "$out" "$g" <<'PY' || fail=1
 import json, sys
@@ -134,25 +135,30 @@ if blocking:
     print(f"  FAIL: {sys.argv[2]}: blocking features {blocking}", file=sys.stderr); sys.exit(1)
 print(f"  {sys.argv[2]}: profile {info.get('profile_version')}, {len(fs)} features, 0 blocking")
 PY
-  rm -f "$out"
+  rm -rf "$outdir"
 done
 
 step "5. no open submission pull request for $DATASET"
-open_prs=$(gh api "repos/$CENTRAL_REPO/pulls?state=open&per_page=100" \
-  --jq ".[] | select(.title | contains(\"$DATASET\")) | \"#\(.number) \(.title)\"" 2>/dev/null || echo "?")
-if [ "$open_prs" = "?" ]; then warn "could not query $CENTRAL_REPO (gh auth?)"
-elif [ -n "$open_prs" ]; then err "already open: $open_prs (only one may be open; wait for it or add to it)"
-else echo "  none"; fi
+open_prs=$("$PY" ci/simready/central.py open-prs "$CENTRAL_REPO" "$DATASET") || open_prs="?"
+if [ "$open_prs" = "?" ]; then err "could not list the open pull requests of $CENTRAL_REPO (hf auth login?)"
+else
+  ours=$(sed -n 's/^OPEN //p' <<<"$open_prs"); others=$(sed -n 's/^UNNAMED //p' <<<"$open_prs")
+  [ -z "$others" ] || warn "open pull requests that name no dataset (check they are not ours): $(tr '\n' ';' <<<"$others")"
+  if [ -n "$ours" ]; then err "already open: $ours (only one may be open: wait until it is merged or closed)"
+  else echo "  none"; fi
+fi
 
 step "6. version $VERSION not already listed"
-listed=$(gh api "repos/$CENTRAL_REPO/contents/submissions/$DATASET" --jq .content 2>/dev/null | base64 -d 2>/dev/null || true)
+read_ok=1
+listed=$("$PY" ci/simready/central.py listed "$CENTRAL_REPO" "$DATASET") \
+  || { err "could not read submissions/$DATASET from $CENTRAL_REPO"; read_ok=0; listed=""; }
 if [ -n "$listed" ]; then
   ids=$(for u in $listed; do curl -fsSL "$u" 2>/dev/null | "$PY" -c 'import json,sys; print(json.load(sys.stdin).get("package_id",""))' 2>/dev/null; done)
   for g in "${GRIPPERS[@]}"; do
     if grep -qiE "\.${g}\.${VERSION//./\\.}(_[0-9]{2})?$" <<<"$ids"; then err "$g $VERSION is already listed: use a new --version"; fi
   done
   echo "  listed now:"; sed 's/^/    /' <<<"$ids"
-else
+elif [ "$read_ok" = 1 ]; then
   echo "  no submission file yet (first submission)"
 fi
 
@@ -198,15 +204,7 @@ done
 if [ "$DRY_RUN" = 1 ]; then echo; echo "Dry run: all checks passed and $STAGE is staged. Nothing was uploaded."; exit 0; fi
 
 step "9. simready-manage submit (validate, benchmark, package, upload$([ "$OPEN_PR" = 1 ] && echo ', pull request'))"
-if [ -z "${GITHUB_TOKEN:-}" ]; then
-  GITHUB_TOKEN=$(gh auth token 2>/dev/null) || GITHUB_TOKEN=""
-  # gh < 2.7 has no `gh auth token`; it printed usage instead of a token
-  [[ "$GITHUB_TOKEN" =~ ^(gh[opsu]_|github_pat_)[A-Za-z0-9_]+$ ]] || GITHUB_TOKEN=$("$PY" -c \
-    "import os,yaml; print(yaml.safe_load(open(os.path.expanduser('~/.config/gh/hosts.yml')))['github.com'].get('oauth_token',''))" 2>/dev/null || true)
-fi
-[ -n "$GITHUB_TOKEN" ] || { echo "no GITHUB_TOKEN (set it, or log in with gh)" >&2; exit 2; }
-export GITHUB_TOKEN
-CONTACT="${OEM_CONTACT:-github@robotiq.com}"
+CONTACT="${OEM_CONTACT:-Robotiq <github@robotiq.com>}"
 AUTHOR_NAME="${COMMIT_AUTHOR_NAME:-$(git config user.name)}"
 AUTHOR_EMAIL="${COMMIT_AUTHOR_EMAIL:-$(git config user.email)}"
 URL_FILE="$SIMREADY_DIR/submission-$VERSION.txt"
@@ -225,6 +223,16 @@ if [ -x "$LOCK" ]; then
   "$LOCK" run --wait --label "SimReady submit $VERSION: ${GRIPPERS[*]}" -- "${cmd[@]}"
 else
   "${cmd[@]}"
+fi
+# simready-manage only logs a warning when it cannot open the pull request, and exits 0.
+if [ "$OPEN_PR" = 1 ]; then
+  if ! prs=$("$PY" ci/simready/central.py open-prs "$CENTRAL_REPO" "$DATASET"); then
+    echo "WARN: could not check for the pull request: look at $CENTRAL/discussions before submitting again" >&2
+  else
+    opened=$(sed -n 's/^OPEN //p' <<<"$prs")
+    [ -n "$opened" ] || { echo "FAIL: the packages are uploaded but no pull request is open on $CENTRAL_REPO" >&2; exit 1; }
+    echo "Pull request: $opened"
+  fi
 fi
 echo
 echo "URLs: $URL_FILE"

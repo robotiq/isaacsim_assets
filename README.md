@@ -87,7 +87,7 @@ git clone https://github.com/robotiq/isaacsim_assets.git
 
 The grippers are published in NVIDIA's [SimReady Catalog](https://huggingface.co/spaces/nvidia/simready-central)
 (Hugging Face dataset [`Robotiq-Official/simready-assets`](https://huggingface.co/datasets/Robotiq-Official/simready-assets),
-listed through [`NVIDIA-Omniverse/simready-central`](https://github.com/NVIDIA-Omniverse/simready-central)).
+listed through [`nvidia/simready-central-library`](https://huggingface.co/datasets/nvidia/simready-central-library)).
 The procedure — one-time setup, tests, checks, submission, after the merge — is in
 [`ci/simready/README.md`](ci/simready/README.md). With Claude Code, ask it to
 "submit the grippers to SimReady": the project skill
