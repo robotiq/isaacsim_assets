@@ -31,8 +31,13 @@ tuning for the soft loop-closure equalities -- see ../newton/README.md).
 
 over "Robotiq_2F_140"
 {
-    over "Robotiq_2F_140"
+    over "Robotiq_2F_140" (
+        prepend apiSchemas = ["NewtonArticulationRootAPI"]
+    )
     {
+        # Same as the PhysX variant's physxArticulation:enabledSelfCollisions = 0.
+        bool newton:selfCollisionEnabled = 0
+
         # Newton overrides only the outer_knuckle inertia (from the shared mass layer) with
         # its intentional isotropic (0.001)^3 solver-stability value. base_link keeps its CAD
         # inertia from the shared mass layer: it is the fixed/welded base, so its inertia is inert.

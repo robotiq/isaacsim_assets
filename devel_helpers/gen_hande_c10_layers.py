@@ -916,22 +916,21 @@ def gen_newton():
     cols += "\n".join(_newton_over(l, link_mjc) for l in BODY_LINKS[1:]) + "\n"
     cols += _tip_hull_blocks(tip_mjc)
     followers = "".join(f'''
-            # Rigid coupling: a MuJoCo joint equality (finger_{k} = finger_1) authored with a stiff solref/solimp.
-            # NewtonMimicAPI would give the same constraint but with MuJoCo's default softness (not authorable),
-            # which a loaded grasp overpowers.
+            # Rigid coupling (finger_{k} = finger_1): NewtonMimicAPI names the leader, and MjcEqualityJointAPI, built on
+            # it, makes the constraint stiff (solref/solimp); MuJoCo's default softness alone gives way under a loaded grasp.
             over "finger_{k}_joint" (
-                prepend apiSchemas = ["MjcJointAPI", "MjcEqualityJointAPI"]
+                prepend apiSchemas = ["MjcJointAPI", "NewtonMimicAPI", "MjcEqualityJointAPI"]
             )
             {{
                 uniform double mjc:armature = 0.001
-                uniform double mjc:coef0 = 0
-                uniform double mjc:coef1 = 1
                 uniform double mjc:damping = 1
                 uniform double[] mjc:solimp = [0.99, 0.999, 0.0001, 0.5, 2]
                 uniform double[] mjc:solimplimit = {SOLIMP}
                 uniform double[] mjc:solref = [0.002, 1]
                 uniform double[] mjc:solreflimit = [0.02, 2]
-                rel mjc:target = <{R}/Joints/finger_1_joint>
+                float newton:mimicCoef0 = 0
+                float newton:mimicCoef1 = 1
+                rel newton:mimicJoint = <{R}/Joints/finger_1_joint>
             }}
 ''' for k in FINGERS[1:])
     w(f"payloads/{N}_newton_physics.usda", HDR + f'''(

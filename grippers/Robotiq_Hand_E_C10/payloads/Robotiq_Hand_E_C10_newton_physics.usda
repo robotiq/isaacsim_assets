@@ -62,40 +62,38 @@ over "Robotiq_Hand_E_C10"
                 uniform double[] mjc:solreflimit = [0.02, 2]
             }
 
-            # Rigid coupling: a MuJoCo joint equality (finger_2 = finger_1) authored with a stiff solref/solimp.
-            # NewtonMimicAPI would give the same constraint but with MuJoCo's default softness (not authorable),
-            # which a loaded grasp overpowers.
+            # Rigid coupling (finger_2 = finger_1): NewtonMimicAPI names the leader, and MjcEqualityJointAPI, built on
+            # it, makes the constraint stiff (solref/solimp); MuJoCo's default softness alone gives way under a loaded grasp.
             over "finger_2_joint" (
-                prepend apiSchemas = ["MjcJointAPI", "MjcEqualityJointAPI"]
+                prepend apiSchemas = ["MjcJointAPI", "NewtonMimicAPI", "MjcEqualityJointAPI"]
             )
             {
                 uniform double mjc:armature = 0.001
-                uniform double mjc:coef0 = 0
-                uniform double mjc:coef1 = 1
                 uniform double mjc:damping = 1
                 uniform double[] mjc:solimp = [0.99, 0.999, 0.0001, 0.5, 2]
                 uniform double[] mjc:solimplimit = [0.95, 0.99, 0.001, 0.5, 2]
                 uniform double[] mjc:solref = [0.002, 1]
                 uniform double[] mjc:solreflimit = [0.02, 2]
-                rel mjc:target = </Robotiq_Hand_E_C10/Robotiq_Hand_E_C10/Joints/finger_1_joint>
+                float newton:mimicCoef0 = 0
+                float newton:mimicCoef1 = 1
+                rel newton:mimicJoint = </Robotiq_Hand_E_C10/Robotiq_Hand_E_C10/Joints/finger_1_joint>
             }
 
-            # Rigid coupling: a MuJoCo joint equality (finger_3 = finger_1) authored with a stiff solref/solimp.
-            # NewtonMimicAPI would give the same constraint but with MuJoCo's default softness (not authorable),
-            # which a loaded grasp overpowers.
+            # Rigid coupling (finger_3 = finger_1): NewtonMimicAPI names the leader, and MjcEqualityJointAPI, built on
+            # it, makes the constraint stiff (solref/solimp); MuJoCo's default softness alone gives way under a loaded grasp.
             over "finger_3_joint" (
-                prepend apiSchemas = ["MjcJointAPI", "MjcEqualityJointAPI"]
+                prepend apiSchemas = ["MjcJointAPI", "NewtonMimicAPI", "MjcEqualityJointAPI"]
             )
             {
                 uniform double mjc:armature = 0.001
-                uniform double mjc:coef0 = 0
-                uniform double mjc:coef1 = 1
                 uniform double mjc:damping = 1
                 uniform double[] mjc:solimp = [0.99, 0.999, 0.0001, 0.5, 2]
                 uniform double[] mjc:solimplimit = [0.95, 0.99, 0.001, 0.5, 2]
                 uniform double[] mjc:solref = [0.002, 1]
                 uniform double[] mjc:solreflimit = [0.02, 2]
-                rel mjc:target = </Robotiq_Hand_E_C10/Robotiq_Hand_E_C10/Joints/finger_1_joint>
+                float newton:mimicCoef0 = 0
+                float newton:mimicCoef1 = 1
+                rel newton:mimicJoint = </Robotiq_Hand_E_C10/Robotiq_Hand_E_C10/Joints/finger_1_joint>
             }
         }
 
