@@ -1,23 +1,23 @@
 {
   "version": 1,
   "scope": "Robotiq_Hand_E_C10",
-  "input_hash": "773d64dad6c17aae3956eec42f72d30c3388b6ffad6f394cf9aca46330125d95",
-  "commit": "334e6d73d5d769e88c3f9c5881e902b64efeb9be",
+  "input_hash": "d7bd850d0d3def8accbb27a86db271aba936233f29253336bc2b5683c9067c95",
+  "commit": "4226e50fa565418e3bd99327e644f7cbd0849514",
   "author": "e.barnett@robotiq.com",
-  "date": "2026-12-18T21:05:22Z",
+  "date": "2026-12-30T23:59:32Z",
   "environment": {
     "isaac_sim": "6.2.0-rc.14+release.52805.02189a84.gl",
-    "gpu": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 580.196.07",
-    "os": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39"
+    "gpu": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 580.196.11",
+    "os": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39"
   },
   "result": {
-    "passed": 23,
+    "passed": 22,
     "failed": 0,
     "errors": 0,
-    "xfailed": 0,
+    "xfailed": 1,
     "skipped": 0,
     "tests": {
-      "tests.runtime.test_gripper_c10_grasp::test_c10_grasps_puck[Robotiq_Hand_E_C10-Newton-Extender-10mm]": "passed",
+      "tests.runtime.test_gripper_c10_grasp::test_c10_grasps_puck[Robotiq_Hand_E_C10-Newton-Extender-10mm]": "xfailed",
       "tests.runtime.test_gripper_c10_grasp::test_c10_grasps_puck[Robotiq_Hand_E_C10-Newton-Extender-24mm]": "passed",
       "tests.runtime.test_gripper_c10_grasp::test_c10_grasps_puck[Robotiq_Hand_E_C10-Newton-Stepped-10mm]": "passed",
       "tests.runtime.test_gripper_c10_grasp::test_c10_grasps_puck[Robotiq_Hand_E_C10-Newton-Stepped-24mm-off1.5mm]": "passed",
