@@ -21,6 +21,7 @@ every rejection cites an id from it (`SUB.*`, `SCAN.*`, `REVIEW.*`).
 | `stage_package.sh` | Copies an asset into the one intermediate folder SimReady requires (`<asset>/simready_usd/…`, NP.005), keeping the organized subfolders. Used to stage an asset before `simready-manage submit`. |
 | `run_pre_submit_tests.sh` | Runs every repo test (unit, all Isaac Sim runtime tests, the ROS 2 runtime test) before a submission; must pass. |
 | `submit.sh` | Preflight checks + staging + `simready-manage submit` for several grippers in one run (one pull request). `--dry-run` uploads nothing. |
+| `thumbnail_black_bg.py` | Builds each gripper's standard thumbnail on a pure black background from its `_transparent` render (REVIEW.004); `--check` is the CI gate. See §3. |
 
 ## Pipeline overview
 
@@ -138,8 +139,8 @@ exported as `SIMREADY_DIR`. It creates **two** venvs (several GB):
    ```
    Fails on: uncommitted gripper changes, a Kit/system MDL reference
    (`@OmniPBR.mdl@`: NVIDIA's content audit rejected that in simready-central#15),
-   a thumbnail that is not 256x256 on a **black** background (`REVIEW.004`;
-   NVIDIA flagged our `#1a1a1a` ones), any blocking `simready-validate` failure,
+   a thumbnail that is not 256x256 on a **black** background (`REVIEW.004`,
+   see §3), any blocking `simready-validate` failure,
    an already open pull request, a version already listed, or a Hugging Face
    token that cannot write to `Robotiq-Official`. It then stages each
    gripper (`stage_package.sh`) and deletes every file the package scan rejects
@@ -190,6 +191,29 @@ The legacy NVIDIA-built `Isaac/Robots/Robotiq/2F-85` is hidden from Isaac Sim 6.
   `run_pre_submit_tests.sh` unsets `PYTHONPATH`.
 - **The runtime tests need Isaac Sim 6.2+**; the helper picks the newest
   `~/isaacsim*` at 6.2 or later (`ISAAC_SIM` overrides).
+
+## 3. Thumbnails — black background
+
+Each gripper ships three 256×256 renders in `.thumbs/256x256/`: the standard
+`<root>.usda.png`, plus `<root>.usda_light.png` and `<root>.usda_transparent.png`.
+**REVIEW.004** requires the standard one on a **#000000** background. The SimReady
+Foundation [thumbnail guidelines](https://github.com/NVIDIA/simready-foundation/blob/main/nv_core/sr_specs/docs/guides/thumbnail_guidelines.md)
+and `simready-thumbnail --background dark` use #1A1A1A, which is rejected.
+
+The standard thumbnail is the `_transparent` render composited over #000000, never
+rendered directly:
+
+```bash
+python3 ci/simready/thumbnail_black_bg.py           # rebuild every gripper's <root>.usda.png
+python3 ci/simready/thumbnail_black_bg.py --check   # verify only
+```
+
+Renders use a straight-on front orthographic view, so the logo reads at 256 px.
+After a re-render (with `simready-thumbnail`, pass `--background transparent`),
+replace the `_transparent` and `_light` images, then run the script. The PNGs are in
+Git LFS. `--check` fails when the standard thumbnail is not black, not 256×256 RGB,
+or no longer matches its `_transparent` render; `simready-validate.yml` and
+`submit.sh` run it.
 
 ## Versioning model
 
