@@ -45,6 +45,46 @@ over "Robotiq_2F_85"
             # layer leaves outer_finger_joint untouched so each variant decides its fate.
             over "left_outer_finger_joint" (active = false) {}
             over "right_outer_finger_joint" (active = false) {}
+
+            # The four-bar is a parallelogram to within 3 um, so its passive joints follow
+            # finger_joint (signs from each joint's axis against finger_joint's). The loop
+            # closure already enforces this; the mimics declare it to Newton tooling
+            # (SimReady DJ.001), and their soft equalities push only by that 3 um mismatch.
+            over "left_inner_knuckle_joint" (
+                prepend apiSchemas = ["NewtonMimicAPI"]
+            )
+            {
+                float newton:mimicCoef0 = 0
+                float newton:mimicCoef1 = -1
+                rel newton:mimicJoint = </Robotiq_2F_85/Robotiq_2F_85/Joints/finger_joint>
+            }
+
+            over "left_inner_finger_joint" (
+                prepend apiSchemas = ["NewtonMimicAPI"]
+            )
+            {
+                float newton:mimicCoef0 = 0
+                float newton:mimicCoef1 = 1
+                rel newton:mimicJoint = </Robotiq_2F_85/Robotiq_2F_85/Joints/finger_joint>
+            }
+
+            over "right_inner_knuckle_joint" (
+                prepend apiSchemas = ["NewtonMimicAPI"]
+            )
+            {
+                float newton:mimicCoef0 = 0
+                float newton:mimicCoef1 = 1
+                rel newton:mimicJoint = </Robotiq_2F_85/Robotiq_2F_85/Joints/finger_joint>
+            }
+
+            over "right_inner_finger_joint" (
+                prepend apiSchemas = ["NewtonMimicAPI"]
+            )
+            {
+                float newton:mimicCoef0 = 0
+                float newton:mimicCoef1 = -1
+                rel newton:mimicJoint = </Robotiq_2F_85/Robotiq_2F_85/Joints/finger_joint>
+            }
         }
 
         # Rigidly weld outer_finger to outer_knuckle (removes the five-bar's distal DOF

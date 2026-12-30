@@ -26,8 +26,13 @@ Newton* schemas, no Physx*/Mjc* (RV.011); the Mjc tuning lives in the newton_fou
 
 over "Robotiq_2F_85"
 {
-    over "Robotiq_2F_85"
+    over "Robotiq_2F_85" (
+        prepend apiSchemas = ["NewtonArticulationRootAPI"]
+    )
     {
+        # Same as the PhysX variant's physxArticulation:enabledSelfCollisions = 0.
+        bool newton:selfCollisionEnabled = 0
+
         # Newton overrides the moving links' inertia (from the shared mass layer) with its
         # intentional isotropic (0.001)^3 solver-stability value.
         over "left_outer_knuckle"

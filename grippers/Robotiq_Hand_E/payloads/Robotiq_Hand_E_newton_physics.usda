@@ -66,23 +66,23 @@ over "Robotiq_Hand_E"
                 uniform double[] mjc:solreflimit = [0.02, 2]
             }
 
-            # Rigid coupling: a MuJoCo joint equality (right = left) authored with a stiff
-            # solref/solimp. NewtonMimicAPI would give the same constraint but with MuJoCo's
-            # default softness (not authorable), which a loaded grasp overpowers: the right
-            # finger gets pushed back by the object while the left one keeps closing.
+            # Rigid coupling (right = left): NewtonMimicAPI names the leader, and
+            # MjcEqualityJointAPI, built on it, makes the constraint stiff (solref/solimp).
+            # With NewtonMimicAPI alone, MuJoCo's default softness lets a loaded grasp push
+            # the right finger back while the left one keeps closing.
             over "right_finger_joint" (
-                prepend apiSchemas = ["MjcJointAPI", "MjcEqualityJointAPI"]
+                prepend apiSchemas = ["MjcJointAPI", "NewtonMimicAPI", "MjcEqualityJointAPI"]
             )
             {
                 uniform double mjc:armature = 0.001
-                uniform double mjc:coef0 = 0
-                uniform double mjc:coef1 = 1
                 uniform double mjc:damping = 1
                 uniform double[] mjc:solimp = [0.99, 0.999, 0.0001, 0.5, 2]
                 uniform double[] mjc:solimplimit = [0.95, 0.99, 0.001, 0.5, 2]
                 uniform double[] mjc:solref = [0.002, 1]
                 uniform double[] mjc:solreflimit = [0.02, 2]
-                rel mjc:target = </Robotiq_Hand_E/Robotiq_Hand_E/Joints/left_finger_joint>
+                float newton:mimicCoef0 = 0
+                float newton:mimicCoef1 = 1
+                rel newton:mimicJoint = </Robotiq_Hand_E/Robotiq_Hand_E/Joints/left_finger_joint>
             }
         }
 
