@@ -7,12 +7,13 @@ by NVIDIA's **`simready-manage submit`** (see §2); there is no separate publish
 step.
 
 The authoritative source for the submission workflow is NVIDIA's OEM guide,
-[`docs/oem-asset-submission-guide.md`](https://github.com/NVIDIA-Omniverse/simready-central/blob/main/docs/oem-asset-submission-guide.md)
-in `NVIDIA-Omniverse/simready-central`, and its
-[`submit-simready-assets`](https://github.com/NVIDIA-Omniverse/simready-central/blob/main/.agents/skills/submit-simready-assets/SKILL.md)
+[`docs/oem-asset-submission-guide.md`](https://huggingface.co/datasets/nvidia/simready-central-library/blob/main/docs/oem-asset-submission-guide.md)
+in the SimReady Central dataset `nvidia/simready-central-library` on Hugging Face
+(gated: contributors only, see *Access and contacts*), and its
+[`submit-simready-assets`](https://huggingface.co/datasets/nvidia/simready-central-library/blob/main/.agents/skills/submit-simready-assets/SKILL.md)
 skill. Everything here automates or summarizes that guide — **if the two disagree,
 the guide wins.** The acceptance checks are in
-[`docs/acceptance-criteria.md`](https://github.com/NVIDIA-Omniverse/simready-central/blob/main/docs/acceptance-criteria.md);
+[`docs/acceptance-criteria.md`](https://huggingface.co/datasets/nvidia/simready-central-library/blob/main/docs/acceptance-criteria.md);
 every rejection cites an id from it (`SUB.*`, `SCAN.*`, `REVIEW.*`).
 
 | File | Role |
@@ -34,7 +35,7 @@ every rejection cites an id from it (`SUB.*`, `SCAN.*`, `REVIEW.*`).
                     ─── then, locally, for a catalog submission: ───
 
 simready-manage submit                        validate → benchmark → package (+ bill of materials)
-  (NVIDIA's tool; see §2)                        → upload to our HF dataset → open the SimReady Central PR
+  (NVIDIA's tool; see §2)                        → upload to our HF dataset → open the PR on nvidia/simready-central-library
 ```
 
 `simready-manage submit` **uploads the package to our Hugging Face dataset itself**
@@ -45,11 +46,16 @@ do not push the package to Hugging Face separately.
 
 `simready-validate` checks the root USD against a SimReady **profile**. We validate
 against **`Robot-Gripper`** — the gripper-appropriate profile. (NVIDIA confirmed
-this is correct for an end-effector in simready-central issue #7; the prop
+this is correct for an end-effector in NVIDIA-Omniverse/simready-central#7; the prop
 `Prop-Robotics-*` profiles require a graspable line + semantic labels a gripper
-isn't authored for.) Pinned to SimReady Foundation **v2026.08.0**
-(`simready-validate` `2026.8.0`, profile **3.0.0**). Do **not** pass
-`--profile-version`; the newest installed Robot-Gripper is used.
+isn't authored for.) Do **not** pass `--profile-version`; the newest installed
+Robot-Gripper is used.
+
+Two tool versions are in use. The submission (`submit.sh`) uses the ones NVIDIA
+pins in `requirements-oem-submit.txt`, whose Robot-Gripper 4.0.0 requires Newton
+runtime variants the grippers don't have yet. The PR gate (`simready-validate.yml`)
+stays pinned to SimReady Foundation v2026.08.0 (Robot-Gripper 3.0.0) until they
+do, so a change can pass the gate and still fail the submission preflight.
 
 ### PR validation is per gripper
 
@@ -66,7 +72,7 @@ validation, the same thing the gate runs, or folder-structure requirements (e.g.
 `NP.005`) diverge and show up as false regressions. Manual dispatches of
 `simready-validate.yml` still work and still post the `validate` commit status.
 
-**What v2026.08.0 (profile 3.0.0) requires the asset to author** — all satisfied:
+**What the PR gate's Robot-Gripper 3.0.0 requires the asset to author** — all satisfied:
 `FET_031` self-contained (AA.001), `FET_033` thumbnail + nested metadata
 (SR.002-003), `FET_021_ISAAC` clean-folder (RC.001), `FET_006` UsdPreviewSurface
 materials (VM.PS.002), and `RB.COL.004` (a rigid body's `principalAxes` and
@@ -92,10 +98,12 @@ carry a **bill of materials** and the **validation + benchmark** sidecars
   organisation (`hf auth login` with your account). The dataset
   `Robotiq-Official/simready-assets` is public and declares `license: cc-by-4.0`
   in its card (must match `--license`).
-- **GitHub:** write access to `NVIDIA-Omniverse/simready-central` (NVIDIA OEM
-  onboarding) and `gh auth login`.
-- **Robotiq contact** NVIDIA has on file: `github@robotiq.com` (Google Group;
-  keep it that way, never a personal address).
+- **SimReady Central:** submissions are pull requests on the Hugging Face dataset
+  `nvidia/simready-central-library`, opened with the same Hugging Face login. Its
+  files are open to onboarded contributors only: request access on its page.
+  The GitHub repo `NVIDIA-Omniverse/simready-central` is a read-only mirror.
+- **Robotiq contact** NVIDIA has on file: the shared inbox that is `OEM_CONTACT`'s
+  default in `submit.sh`; keep it that way, never a personal address.
 - **NVIDIA contact** for the program: John Kosnik (`@jkosnik11` on the
   simready-central pull requests).
 
@@ -105,13 +113,14 @@ Follow the OEM guide's *One-time setup* (Linux) in a directory of your choice,
 exported as `SIMREADY_DIR`. It creates **two** venvs (several GB):
 
 - `.venv-submit` (py3.12): the Foundation tier packages + `simready-manage` +
-  `simready-validate`/`-package` + `simready-benchmark`/`-engine-kit` + HF CLI, at
-  the versions the guide pins (2026.8.0 at the time of writing). **No Isaac Sim here.**
+  `simready-validate`/`-package` + `simready-evaluate`/`-engine-kit` + HF CLI,
+  installed from the dataset's `requirements-oem-submit.txt`. **No Isaac Sim here.**
 - `.venv-isaac` (py3.12): `isaacsim[all,extscache]` at the version the guide pins
-  (6.1.0.0), from `https://pypi.nvidia.com`. This is the Isaac the **benchmark**
-  uses; it is independent of the Isaac Sim 6.2+ the runtime tests need.
-- `~/.simready-benchmark/engines.toml` pointing `isaac_sim` + `isaac_sim_newton`
-  at `.venv-isaac`; `simready-benchmark --show-config` must list **both engines `[ok]`**.
+  (6.2.0.0), from `https://pypi.nvidia.com`. This is the Isaac the **benchmark**
+  uses; it is independent of the Isaac Sim install the runtime tests use.
+- `~/.simready-evaluate/engines.toml` pointing `isaac_sim` + `isaac_sim_newton`
+  at `.venv-isaac`; `simready-evaluate --show-config` must list **both engines `[ok]`**
+  (delete an older `~/.simready-benchmark/engines.toml`).
 - `$SIMREADY_DIR/workspace/project_config.toml` (empty `[validate]`, so the
   installed tier profiles are used).
 
@@ -138,24 +147,24 @@ exported as `SIMREADY_DIR`. It creates **two** venvs (several GB):
    SIMREADY_DIR=<dir> ci/simready/submit.sh --dry-run Robotiq_2F_85 Robotiq_2F_140 ...
    ```
    Fails on: uncommitted gripper changes, a Kit/system MDL reference
-   (`@OmniPBR.mdl@`: NVIDIA's content audit rejected that in simready-central#15),
+   (`@OmniPBR.mdl@`: NVIDIA's content audit rejected that in NVIDIA-Omniverse/simready-central#15),
    a thumbnail that is not 256x256 on a **black** background (`REVIEW.004`,
    see §3), any blocking `simready-validate` failure,
    an already open pull request, a version already listed, or a Hugging Face
    token that cannot write to `Robotiq-Official`. It then stages each
    gripper (`stage_package.sh`) and deletes every file the package scan rejects
-   (`SCAN.004`: only USD, images, audio, `.glb`, `.mdl`, `.toml`, `.json`, `.txt`
-   may ship; our `newton/` helpers, `docs/` and `LICENSE` files are dropped from
-   the staged copy, the repo is untouched).
+   (`SCAN.004`: only the extensions in `ALLOWED_EXT` in `submit.sh` may ship; our
+   `newton/` helpers, `docs/` and `LICENSE` files are dropped from the staged
+   copy, the repo is untouched).
 5. **Submit:**
    ```bash
    SIMREADY_DIR=<dir> ci/simready/submit.sh Robotiq_2F_85 Robotiq_2F_140 ...
    ```
    Runs `simready-manage submit` for all of them: validation, the Isaac benchmark
    (roughly 6-15 min per gripper), packaging, the Hugging Face upload and the
-   SimReady Central pull request, which keeps every earlier version listed and
-   adds the new ones. The pull request's primary contact is the shared
-   `github@robotiq.com` (`OEM_CONTACT` overrides); the commit author defaults to
+   pull request on `nvidia/simready-central-library`, which keeps every earlier
+   version listed and adds the new ones. The pull request's primary contact is the
+   Robotiq contact above (`OEM_CONTACT` overrides); the commit author defaults to
    your git identity (`COMMIT_AUTHOR_NAME`, `COMMIT_AUTHOR_EMAIL` override).
    Where the Isaac lock (`~/robotiq/devel/isaac-lock`) is installed, the run
    queues for the GPU instead of starting next to another Isaac.
@@ -165,9 +174,9 @@ exported as `SIMREADY_DIR`. It creates **two** venvs (several GB):
    `--skip`/`--ignore` flags, and every non-passing benchmark test with why it is
    acceptable. Failed benchmark tests do not block a submission; NVIDIA reads them.
    Known and accepted: Hand-E `display_color_response` / `preview_surface_renders`
-   (waived in simready-central#38, NVIDIA/simready-foundation#35).
-   `gh pr edit` fails on old `gh`; use
-   `gh api -X PATCH repos/NVIDIA-Omniverse/simready-central/pulls/<n> -f body="$(cat body.md)"`.
+   (waived in NVIDIA-Omniverse/simready-central#38, NVIDIA/simready-foundation#35).
+   The description is the pull request's first comment on Hugging Face: edit it
+   there (its menu offers *Edit*).
 7. **Never merge** the pull request: NVIDIA reviews it, comments there, and
    merges or closes it. A closed one is fixed and submitted again as a new pull
    request (the same version may be reused, nothing reached the catalog).
@@ -185,10 +194,9 @@ The legacy NVIDIA-built `Isaac/Robots/Robotiq/2F-85` is hidden from Isaac Sim 6.
 
 - **Activate `.venv-submit`** when calling `simready-manage` yourself: it shells
   out to `simready-validate` by name (`submit.sh` does this for you).
-- **`gh` < 2.7 has no `gh auth token`.** `submit.sh` falls back to
-  `~/.config/gh/hosts.yml`.
 - **A ROS sourced in the shell** breaks Isaac's pytest (`No module named 'lark'`);
-  `run_pre_submit_tests.sh` unsets `PYTHONPATH`.
+  `run_pre_submit_tests.sh` unsets `PYTHONPATH`, and starts Isaac's ROS
+  environment as `tests/runtime/README.md` says.
 - **The runtime tests need Isaac Sim 6.2+**; the helper picks the newest
   `~/isaacsim*` at 6.2 or later (`ISAAC_SIM` overrides).
 

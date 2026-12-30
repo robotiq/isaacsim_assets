@@ -10,7 +10,7 @@ only adds what is specific to Robotiq. Load NVIDIA's skill first and follow it
 throughout, with the answers and extra steps below:
 
 ```bash
-gh api repos/NVIDIA-Omniverse/simready-central/contents/.agents/skills/submit-simready-assets/SKILL.md --jq .content | base64 -d
+hf download nvidia/simready-central-library .agents/skills/submit-simready-assets/SKILL.md --repo-type dataset --local-dir <a folder>
 ```
 
 Its rules all apply (the OEM guide is the source of truth, ask before remote
@@ -30,12 +30,12 @@ of this procedure, and the reasons behind each extra check, are in
   Propose the grippers that changed since their latest listed version (the
   dry run prints the listed package IDs; compare each date with
   `git log --since=<date> -- grippers/<asset>`). A gripper never submitted
-  before (the Hand-E C10 so far) needs the user's explicit yes.
+  before needs the user's explicit yes.
 - **Profile:** NVIDIA's skill says to ask: propose **`Robot-Gripper`** (what
   every Robotiq gripper has been accepted with) and let the user confirm.
 - **Dataset:** `Robotiq-Official/simready-assets`; it is already public, under
   `cc-by-4.0`.
-- **Organisation / contact:** `Robotiq` / `github@robotiq.com` (shared inbox; never a personal address).
+- **Organisation / contact:** `Robotiq` / `OEM_CONTACT`'s default in `ci/simready/submit.sh` (a shared inbox; never a personal address).
 - **`<SimreadyDir>`:** ask; it is passed to the scripts as `SIMREADY_DIR`.
 - Submit from an up-to-date `origin/main` with no local changes under `grippers/`.
 
@@ -57,7 +57,7 @@ of this procedure, and the reasons behind each extra check, are in
    ```
    It runs NVIDIA's checks (open pull request, version already listed,
    Hugging Face write access, `simready-validate`), strips the file types
-   SCAN.004 rejects from the staged copy, and adds two checks of ours: no Kit/system MDL (`@OmniPBR.mdl@`, rejected in simready-central#15)
+   SCAN.004 rejects from the staged copy, and adds two checks of ours: no Kit/system MDL (`@OmniPBR.mdl@`, rejected in NVIDIA-Omniverse/simready-central#15)
    and a 256x256 thumbnail on a black background (REVIEW.004). Fix every FAIL
    at the source, not with an `--allow-*` flag, unless the user explicitly
    accepts that specific finding.
@@ -76,9 +76,9 @@ of this procedure, and the reasons behind each extra check, are in
    (`https://huggingface.co/datasets/Robotiq-Official/simready-assets/resolve/<commit>/<asset>/.metadata/<asset>_benchmark.json`,
    commit from the listed URL). Known and accepted: Hand-E
    `display_color_response` / `preview_surface_renders` (waived in
-   simready-central#38, see NVIDIA/simready-foundation#35). `gh pr edit` fails
-   on old `gh`: replace the placeholder with
-   `gh api -X PATCH repos/NVIDIA-Omniverse/simready-central/pulls/<n> -f body="$(cat body.md)"`.
+   NVIDIA-Omniverse/simready-central#38, see NVIDIA/simready-foundation#35). The user puts the
+   notes in place on the pull request's page on Hugging Face (its first comment,
+   menu *Edit*), as NVIDIA's skill says.
 5. **After the hand-off:** NVIDIA publishes merged submissions on Mondays, in
    Isaac Sim under SimReady > OEMs > Robotiq-Official and on
    https://huggingface.co/spaces/nvidia/simready-central. Merged is not yet

@@ -69,7 +69,8 @@ passed on the exact content being merged. [`ci/runtime/README.md`](ci/runtime/RE
   at a time. If a run is killed anyway, re-run it. Don't change a test to get past it.
 - The ROS 2 tests (`test_gripper_ros2`) need a system ROS 2 under `/opt/ros` and Isaac's ROS 2 bridge environment.
   Without them they are skipped, and the gate still accepts the stamp. So source `<isaacsim>/setup_ros_env.sh`
-  before `stamp.py`, and check that the run reports 0 skipped.
+  before `stamp.py`, with `ROS_DISTRO` unset (it adds Isaac's ROS libraries only then), and check that the run
+  reports 0 skipped.
 
 ### Writing tests
 

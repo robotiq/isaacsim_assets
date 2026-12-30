@@ -68,12 +68,12 @@ run "2/3 runtime tests (all grippers)" "$PY" -m pytest tests/runtime -v -rs "${G
   --ignore=tests/runtime/test_gripper_ros2.py --junitxml="$OUT/runtime.xml" "${EXTRA[@]}"
 
 # The ROS 2 test needs Isaac started with its ROS environment and, if a ROS is
-# sourced in the shell, PYTHONPATH unset (tests/runtime/README.md).
-distro="${ROS_DISTRO:-$(ls /opt/ros 2>/dev/null | sort | tail -1)}"
-run "3/3 ROS 2 test (ROS_DISTRO=${distro:-none})" bash -c '
-  export ROS_DISTRO="$1"; source "$2/setup_ros_env.sh" >/dev/null
-  exec env -u PYTHONPATH "$2/python.sh" -m pytest tests/runtime/test_gripper_ros2.py -v -rs "${@:3}"
-' _ "$distro" "$ISAAC_SIM" "${GUI[@]}" --junitxml="$OUT/ros2.xml"
+# sourced in the shell, PYTHONPATH unset (tests/runtime/README.md). setup_ros_env.sh
+# adds Isaac's own ROS libraries only when ROS_DISTRO is unset, so unset it first.
+run "3/3 ROS 2 test" bash -c '
+  unset ROS_DISTRO; source "$1/setup_ros_env.sh" >/dev/null
+  exec env -u PYTHONPATH "$1/python.sh" -m pytest tests/runtime/test_gripper_ros2.py -v -rs "${@:2}"
+' _ "$ISAAC_SIM" "${GUI[@]}" --junitxml="$OUT/ros2.xml"
 skipped=$(grep -o 'skipped="[0-9]*"' "$OUT/ros2.xml" 2>/dev/null | head -1 | tr -dc 0-9)
 if [ "${skipped:-0}" -gt 0 ]; then
   if [ "$ALLOW_ROS_SKIP" = 1 ]; then echo "WARN: $skipped ROS 2 test(s) skipped (allowed by flag)"
